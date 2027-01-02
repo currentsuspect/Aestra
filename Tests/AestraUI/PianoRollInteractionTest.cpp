@@ -680,6 +680,198 @@ static void test_minimap_drag_released_outside_the_editor_ends() {
     PASS("a minimap drag released outside the editor ends there");
 }
 
+// Owner, 30 Dec 2026: "when I'm on the farthest edge it jumps me back to bar 1 when I'm trying to move notes".
+static void test_a_note_drag_near_an_edge_never_jumps_the_view() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(8.0); // two bars: shorter than what is on screen
+    MidiNote first{};
+    first.pitch = 60;
+    first.durationBeats = 1.0;
+    first.velocity = 0.8f;
+    view.setNotes({first});
+    view.setViewWindow(8.0, 16.0);
+    const double before = view.getViewStartBeat();
+    ASSERT(before > 7.9, "the view is past the pattern (so the next checks are not vacuous)");
+
+    const NUIRect grid = view.getGridBounds();
+    auto mouse = [](NUIMouseEventType type, NUIMouseButton button, float x, float y) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.button = button;
+        e.position = {x, y};
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        NUIComponent::notePointerGesture(e); // as the app's own dispatch does
+        return e;
+    };
+    const float midY = grid.y + grid.height * 0.5f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, grid.x + grid.width * 0.5f, midY));
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + grid.width * 0.7f, midY));
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.right() - 4.0f, midY));
+    view.onUpdate(1.0 / 60.0);
+    const double once = view.getViewStartBeat();
+    ASSERT(once > before, "at the right edge the view scrolls on, it was " + std::to_string(once));
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0); // the pointer at rest (owner, 2 Jan 2027)
+    const double right = view.getViewStartBeat();
+    ASSERT(right > once + 1.0, "held still there it keeps scrolling");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + grid.width * 0.5f, grid.y + 3.0f));
+    view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(view.getViewStartBeat() - right) < 1e-6, "at the top edge it moves up or down only");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + 4.0f, midY));
+    view.onUpdate(1.0 / 60.0);
+    ASSERT(view.getViewStartBeat() < right && view.getViewStartBeat() > right - 4.0, "at the left edge it goes back a little, not to bar 1");
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, grid.x + grid.width * 0.5f, midY));
+    const double let = view.getViewStartBeat();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(view.getViewStartBeat() - let) < 1e-6, "let go, it stops");
+    PASS("a note drag near an edge never jumps the view");
+}
+
+// Owner, 2 Jan 2027: hold a note still at the edge and it keeps going, as on the timeline.
+static void test_a_note_held_at_the_edge_goes_on_with_the_view() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(32.0);
+    std::vector<MidiNote> column(128); // one on every key, so the press lands on a note at any height
+    for (int pitch = 0; pitch < 128; ++pitch) {
+        column[pitch].pitch = pitch;
+        column[pitch].startBeat = 12.0;
+        column[pitch].durationBeats = 4.0;
+        column[pitch].velocity = 0.8f;
+    }
+    view.setNotes(column);
+    view.setViewWindow(8.0, 16.0);
+    for (int i = 0; i < 60; ++i) view.onUpdate(1.0 / 60.0);
+    const NUIRect grid = view.getGridBounds();
+    const float y = grid.y + grid.height * 0.5f;
+    const float press = grid.x + grid.width * static_cast<float>((14.0 - view.getViewStartBeat()) / view.getViewDurationBeats());
+    auto mouse = [](NUIMouseEventType type, NUIMouseButton button, float x, float at) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.button = button;
+        e.position = {x, at};
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        NUIComponent::notePointerGesture(e); // as the app's own dispatch does
+        return e;
+    };
+    const auto furthest = [&] {
+        double start = 0.0;
+        for (const auto& note : view.getNotes()) start = std::max(start, note.startBeat);
+        return start;
+    };
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, press, y));
+    const double atPress = view.getViewStartBeat();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(view.getViewStartBeat() == atPress, "a press alone scrolls nothing");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.right() - 2.0f, y));
+    const double dragged = furthest(), from = view.getViewStartBeat();
+    ASSERT(dragged > 13.0, "the note is being dragged (so the next checks are not vacuous)");
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    const double scrolled = view.getViewStartBeat() - from;
+    ASSERT(scrolled > 1.0, "the pointer at rest, the view goes on");
+    ASSERT(std::abs(furthest() - dragged - scrolled) <= 1.01, "and the note stays under the pointer");
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, grid.right() - 2.0f, y));
+    const double dropped = furthest();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(furthest() == dropped, "let go, it stays there");
+    PASS("a note held at the edge goes on with the view");
+}
+
+static void test_an_edge_scroll_ends_with_its_drag() {
+    const auto inFreshView = [](const auto& scenario) {
+        PianoRollView view;
+        view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+        view.onResize(900, 600);
+        view.setBeatsPerBar(4);
+        view.setTotalDurationBeats(32.0);
+        std::vector<MidiNote> column(128); // one on every key, so the press lands on a note at any height
+        for (int pitch = 0; pitch < 128; ++pitch) {
+            column[pitch].pitch = pitch;
+            column[pitch].startBeat = 12.0;
+            column[pitch].durationBeats = 4.0;
+            column[pitch].velocity = 0.8f;
+        }
+        view.setNotes(column);
+        view.setViewWindow(8.0, 16.0);
+        for (int i = 0; i < 60; ++i) view.onUpdate(1.0 / 60.0);
+        const NUIRect grid = view.getGridBounds();
+        const float y = grid.y + grid.height * 0.5f;
+        const float press = grid.x + grid.width * static_cast<float>((14.0 - view.getViewStartBeat()) / view.getViewDurationBeats());
+        auto mouse = [](NUIMouseEventType type, NUIMouseButton button, float x, float at) {
+            NUIMouseEvent e;
+            e.type = type;
+            e.button = button;
+            e.position = {x, at};
+            e.pressed = type == NUIMouseEventType::Down;
+            e.released = type == NUIMouseEventType::Up;
+            NUIComponent::notePointerGesture(e); // as the app's own dispatch does
+            return e;
+        };
+        scenario(view, mouse, press, grid.right() - 2.0f, y);
+    };
+    // Let go and pressed again before a frame: the new press does not go on from the old place.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y + 60.0f)); // on another note
+        const double at = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == at, "a fresh press scrolls nothing by itself");
+    });
+    // The window loses the keyboard mid-drag and the release never comes.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        const double from = view.getViewStartBeat();
+        view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() > from, "it is scrolling (so the next check is not vacuous)");
+        NUIComponent::resetPointerGestureState();
+        const double lost = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == lost, "focus lost, the view stops");
+    });
+    // Pulled to the edge, then out over the top and back to the left: the view follows the pointer, not its last place inside.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, middle, -40.0f));
+        const double at = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == at, "outside the editor, away from the side edges, nothing scrolls sideways");
+    });
+    NUIComponent::resetPointerGestureState();
+    PASS("an edge scroll ends with its drag");
+}
+
+static void test_a_shorter_pattern_leaves_the_view_where_it_is() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    MidiNote near{}, far{};
+    near.pitch = far.pitch = 60;
+    near.velocity = far.velocity = 0.8f;
+    near.durationBeats = far.durationBeats = 1.0;
+    far.startBeat = 84.0;
+    view.setTotalDurationBeats(88.0);
+    view.setNotes({near, far});
+    view.setViewWindow(80.0, 16.0);
+    view.setTotalDurationBeats(8.0); // the far note was deleted
+    view.setNotes({near});
+    for (int i = 0; i < 60; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(view.getViewStartBeat() - 80.0) < 0.01, "deleting the last note leaves the view there");
+    view.setViewWindow(0.0, 16.0);
+    ASSERT(std::abs(view.getScrollDomainEndBeats() - 40.0) < 0.001, "back at the start, the room is the pattern's again");
+    PASS("a shorter pattern leaves the view where it is");
+}
+
 // SPEC 3 §5.2 (owner ruling): a right-drag, or Ctrl+left-drag, on the piano-roll ruler makes a
 // loop zone; a plain left press still scrubs. Esc, or a Select-tool press on empty grid, clears
 // it. Since V82-PR1 the drag also selects the notes inside the zone (PianoRollDuplicateTest).
@@ -1724,6 +1916,10 @@ int main() {
     test_the_same_note_colour_is_no_redraw();
     test_minimap_drag_released_outside_the_editor_ends();
     test_scroll_bars_stay_out_of_the_way();
+    test_a_note_drag_near_an_edge_never_jumps_the_view();
+    test_a_note_held_at_the_edge_goes_on_with_the_view();
+    test_an_edge_scroll_ends_with_its_drag();
+    test_a_shorter_pattern_leaves_the_view_where_it_is();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();
     test_velocity_lane_lines_up_with_the_grid();

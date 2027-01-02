@@ -16,6 +16,8 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/SetPatternLengthCommand.h"
+#include "Commands/GrowClipToNote.h"
+#include "Commands/TrimClipCommand.h"
 #include "Commands/SoloOnlyUnitCommand.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Music/ScaleContext.h"
@@ -155,7 +157,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             // song mode, cleared from the Arsenal, must not strand the saved state). Restoring
             // writes only the timeline region; an active pattern override stays effective.
             restoreSavedTimelineLoop();
-        } else if (!m_trackManager->isPatternMode() && m_playbackContext) {
+        } else if (!onPatternClock() && m_playbackContext) {
             const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
             const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
                                                        ? std::optional<double>(m_lastArrangementBeatInPattern)
@@ -195,7 +197,8 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         m_heldScrubBeat.reset();
         double positionSeconds = 0.0;
         bool applyScrub = true;
-        if (m_trackManager->isPatternMode()) {
+        if (onPatternClock()) {
+            if (m_playbackContext) m_playbackContext->setArsenalCue(beat); // Stop comes back here
             const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
             // Inside a loop zone the transport runs from the zone's start (beat 0 = zone start):
             // the zone this playback was scheduled with, or, stopped, the one the next play uses.
@@ -275,6 +278,10 @@ void PianoRollPanel::setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) {
 bool PianoRollPanel::handleKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (!m_pianoRoll) return false;
     return m_pianoRoll->onKeyEvent(event);
+}
+
+bool PianoRollPanel::onPatternClock() const {
+    return m_playbackContext ? m_playbackContext->onPatternClock() : m_trackManager && m_trackManager->isPatternMode();
 }
 
 std::vector<MidiClipPlaybackInstance> PianoRollPanel::mappingInstances() const {
@@ -522,6 +529,7 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         // rang on past the loop end) and, mid-play, made the scheduler replan: the "refresh" heard on open.
         // A real note edit still grows the pattern to fit (savePattern).
         m_patternDurationBeats = std::max(static_cast<double>(beatsPerBar()), pattern->lengthBeats);
+        if (switchedPattern) m_pianoRoll->forgetScrollRoom(); // after setNotes, which still measures the old length
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
         m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
         m_pianoRoll->setPatternName(sourceLabel);
@@ -610,12 +618,15 @@ void PianoRollPanel::savePattern() {
         // grows the pattern to fit, and removing the notes that grew it
         // shrinks it back — floor 2 bars and the Arsenal's 8-beat minimum
         // loop (so the screen keeps matching the sound in any signature).
-        // A length the bars control set is recorded in explicitLengthBeats
+        // A length someone chose is recorded in explicitLengthBeats
         // and is never shrunk past.
         newLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
         if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
-            newLengthBeats = std::max({8.0, 2.0 * static_cast<double>(beatsPerBar()),
-                                       storedPattern->explicitLengthBeats, newLengthBeats});
+            const double chosen = storedPattern->explicitLengthBeats; // one bar, or half of one, stays that until a note passes its end
+            if (chosen > 0.0)
+                newLengthBeats = longestBeat <= chosen + 0.001 ? chosen : std::max(chosen, newLengthBeats);
+            else
+                newLengthBeats = std::max({8.0, 2.0 * static_cast<double>(beatsPerBar()), newLengthBeats});
         }
     } else if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
         // Nothing changed: adopt the stored length instead of rewriting it, so an
@@ -665,6 +676,9 @@ void PianoRollPanel::savePattern() {
             storedPattern && std::abs(storedPattern->lengthBeats - newLengthBeats) > 0.001) {
             commands.push_back(std::make_shared<SetPatternLengthCommand>(pm, m_currentPatternId, newLengthBeats));
         }
+
+        if (const auto [clip, clipEnd] = clipEndAfter(diff, newLengthBeats); clip.isValid())
+            commands.push_back(std::make_shared<TrimClipCommand>(m_trackManager->getPlaylistModel(), clip, -1.0, clipEnd));
 
         // One user gesture is one CommandHistory entry (ownership contract §3.5).
         // A continuing edit (an Alt+wheel velocity scrub) folds into the entry
@@ -720,6 +734,45 @@ void PianoRollPanel::savePattern() {
     if (m_playbackContext && m_trackManager && m_trackManager->isPatternMode()) {
         m_playbackContext->resizeArsenalLoop(newLengthBeats);
     }
+}
+
+// The pattern's only clip and where it ends on the timeline after this edit; no clip when it stays as it is.
+std::pair<ClipInstanceID, double> PianoRollPanel::clipEndAfter(const NoteDiffResult& diff, double newLengthBeats) {
+    const auto clip = onlyClipOf(m_trackManager->getPlaylistModel(), m_currentPatternId);
+    if (!clip) return {};
+    constexpr double kHair = 0.001;
+    const auto past = [&](const MidiNote& note) { return note.startBeat + note.durationBeats > clip->end + kHair; };
+    double last = 0.0; // the end of the last note this edit put past the clip; one that was there already says nothing
+    const auto count = [&](const MidiNote& note) { last = std::max(last, note.startBeat + note.durationBeats); };
+    for (const auto& note : diff.added) // a new key is a note taken away and one put in at the same place
+        if (past(note) && std::none_of(diff.removed.begin(), diff.removed.end(), [&](const MidiNote& old) {
+                return std::abs(old.startBeat - note.startBeat) < kHair && std::abs(old.durationBeats - note.durationBeats) < kHair;
+            }))
+            count(note);
+    for (const auto* changed : {&diff.moved, &diff.resized})
+        for (const auto& [before, after] : *changed)
+            if (past(after) && !past(before)) count(after);
+
+    double end = clip->end;
+    auto& ends = m_grownClips[clip->id];
+    const auto at = [&](double beat) { return std::find_if(ends.begin(), ends.end(), [&](const GrownEnd& e) { return std::abs(e.to - beat) < kHair; }); };
+    const auto here = at(clip->end);
+    const bool grewHere = here != ends.end(); // and nobody changed it since
+    const double from = grewHere ? here->from : clip->end;
+    const auto remember = [&](double to) {
+        if (const auto known = at(to); known != ends.end()) known->from = from;
+        else ends.push_back({to, from});
+    };
+    if (last > 0.0) {
+        end = std::min(clip->room, std::max(last, std::min(newLengthBeats, quantizePatternLengthBeats(last, beatsPerBar()))));
+        if (end > clip->end + kHair) remember(end);
+    } else if (grewHere && newLengthBeats < clip->end - kHair) {
+        // The notes it grew for are gone and the pattern is short again: left long, the clip would play its start twice.
+        end = std::max(from, newLengthBeats);
+        if (end > from + kHair) remember(end);
+    }
+    if (std::abs(end - clip->end) <= kHair) return {};
+    return {clip->id, clip->timelineEnd(end)};
 }
 
 void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
@@ -848,7 +901,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                                                                  : m_trackManager->getUIPosition();
                     const double currentBeat = positionSeconds * (bpm / 60.0);
 
-                    if (m_trackManager->isPatternMode()) {
+                    if (onPatternClock()) {
                         // With a ruler loop zone the transport loops the zone's length from the
                         // zone's start (SPEC 3 §5.2); the editor shows pattern beats.
                         double loopStart = 0.0;

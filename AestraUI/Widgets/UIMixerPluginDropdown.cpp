@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerPluginDropdown.h"
+#include "../Core/NUISkin.h"
+#include "../Graphics/NUIDepth.h"
 
 #include "../../AestraCore/include/AestraLog.h"
 #include "Helpers/PopupPlacement.h"
@@ -67,6 +69,7 @@ void UIMixerPluginDropdown::cacheThemeColors() {
     m_accent = theme.getColor("primary");
     m_rowHover = theme.getColor("surfaceRaised");
     m_chip = theme.getColor("surfaceTertiary");
+    if (Skin::dark()) m_bg = m_bgSecondary; // it floats, so it is a panel, not the ground
 }
 
 void UIMixerPluginDropdown::setPluginEntries(std::vector<Aestra::Components::MixerPluginEntry> entries) {
@@ -291,7 +294,9 @@ bool UIMixerPluginDropdown::hitTestFooter(const NUIPoint& p) const {
 
 void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& row, const NUIRect& rect, bool hot) {
     const auto& family = m_families[static_cast<size_t>(row.family)];
-    if (hot)
+    if (hot && Skin::dark())
+        Depth::key(renderer, {rect.x, rect.y + 1.0f, rect.width, rect.height - 2.0f}, 7.0f);
+    else if (hot)
         renderer.fillRoundedRect(rect, 6.0f, m_rowHover);
     constexpr float kFont = 13.0f;
     constexpr float kMetaFont = 11.0f;
@@ -366,15 +371,20 @@ void UIMixerPluginDropdown::renderPopupOverlay(NUIRenderer& renderer) {
     if (b.isEmpty())
         return;
 
-    renderer.fillRoundedRect(b, RADIUS, m_bg);
+    if (Skin::dark()) {
+        Depth::floatingCard(renderer, b, RADIUS, m_bg, 1.5f);
+        Depth::bed(renderer, {b.x + 7.0f, b.y + 6.0f, b.width - 14.0f, SEARCH_H - 12.0f}, 8.0f);
+    } else {
+        renderer.fillRoundedRect(b, RADIUS, m_bg);
+    }
     renderer.setClipRect(b);
 
     // Search: the glass, the field, and the way out.
     PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {b.x + 12.0f, b.y + SEARCH_H * 0.5f - 7.0f, 14.0f, 14.0f},
                       m_textMuted);
     renderChildren(renderer);
-    PaletteDraw::keyCap(renderer, "Esc", b.right() - 12.0f, b.y + SEARCH_H * 0.5f, m_chip, m_textSecondary);
-    renderer.drawLine({b.x, b.y + SEARCH_H}, {b.right(), b.y + SEARCH_H}, 1.0f, m_divider);
+    PaletteDraw::keyCap(renderer, "Esc", b.right() - (Skin::dark() ? 15.0f : 12.0f), b.y + SEARCH_H * 0.5f, m_chip, m_textSecondary);
+    if (!Skin::dark()) renderer.drawLine({b.x, b.y + SEARCH_H}, {b.right(), b.y + SEARCH_H}, 1.0f, m_divider);
 
     // The list.
     const float listTop = b.y + SEARCH_H;
@@ -431,7 +441,9 @@ void UIMixerPluginDropdown::renderPopupOverlay(NUIRenderer& renderer) {
     // Footer: the way to everything, and its key.
     const float fy = b.bottom() - FOOTER_H;
     const NUIRect footer{b.x, fy, b.width, FOOTER_H};
-    if (m_hoveredFooter)
+    if (m_hoveredFooter && Skin::dark())
+        Depth::key(renderer, {footer.x + 6.0f, footer.y + 4.0f, footer.width - 12.0f, footer.height - 9.0f}, 7.0f);
+    else if (m_hoveredFooter)
         renderer.fillRect(footer, m_chip);
     renderer.drawLine({b.x, fy}, {b.right(), fy}, 1.0f, m_divider);
     const char* label = m_searchQuery.empty() ? "Browse everything" : "See all results";

@@ -4,6 +4,8 @@
 #include "Models/AudioPiecesEdit.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
+#include "NUIDepth.h"
+#include "NUISkin.h"
 #include "TextFit.h"
 
 #include <algorithm>
@@ -238,7 +240,8 @@ void ClipPiecesView::drawOverview(NUIRenderer& renderer) {
     if (!hasOverview())
         return;
     const NUIRect strip = overviewRect();
-    renderer.fillRect(strip, themed("timelineBed"));
+    if (Skin::dark()) Depth::bed(renderer, strip, 7.0f);
+    else renderer.fillRect(strip, themed("timelineBed"));
     drawPeaks(renderer, strip, 0, m_sourceFrames, false, themed("textMuted"));
     if (m_sourceFrames > 0) {  // every picked piece lights where it came from in the source
         const auto xOfSource = [&strip, this](uint64_t frame) {
@@ -260,8 +263,14 @@ void ClipPiecesView::drawOverview(NUIRenderer& renderer) {
     // The box: the stretch the hero shows.
     const auto box = M::overviewBox(window(), axis, strip.width);
     const NUIRect r{strip.x + static_cast<float>(box.x), strip.y, std::max(2.0f, static_cast<float>(box.width)), strip.height};
-    renderer.fillRect(r, themed("textPrimary").withAlpha(0.06f));
-    renderer.strokeRect(r, 1.5f, themed("textSecondary"));
+    const float corner = Skin::dark() ? 6.0f : 0.0f;
+    if (corner > 0.0f) {
+        renderer.fillRoundedRect(r, corner, themed("textPrimary").withAlpha(0.06f));
+        renderer.strokeRoundedRect(r, corner, 1.5f, themed("textSecondary"));
+    } else {
+        renderer.fillRect(r, themed("textPrimary").withAlpha(0.06f));
+        renderer.strokeRect(r, 1.5f, themed("textSecondary"));
+    }
     if (m_playhead >= 0) {
         const float x = strip.x + static_cast<float>(static_cast<double>(m_playhead) / static_cast<double>(axis)) * strip.width;
         renderer.fillRect({x - 0.75f, strip.y, 1.5f, strip.height}, themed("textPrimary"));
@@ -294,7 +303,8 @@ void ClipPiecesView::drawHero(NUIRenderer& renderer) {
     const NUIColor ink = m_ink.a > 0.0f ? m_ink : themed("textSecondary");
     const NUIColor accent = themed("primary");
     const NUIColor line = themed("textPrimary");
-    renderer.fillRect(hero, bed);
+    if (Skin::dark()) Depth::bed(renderer, hero, 8.0f);
+    else renderer.fillRect(hero, bed);
     const uint64_t axis = axisFrames();
     if (axis == 0 || hero.width <= 0.0f)
         return;

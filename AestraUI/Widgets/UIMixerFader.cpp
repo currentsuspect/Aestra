@@ -42,6 +42,10 @@ namespace {
         const NUIColor line{SlotGroove::liftChannel(base.r), SlotGroove::liftChannel(base.g),
                             SlotGroove::liftChannel(base.b), base.a};
         renderer.fillRoundedRect(slot, SlotGroove::kSlotRadius, base);
+        if (Skin::dark()) { // the new look's slot is a smooth cut with a thin bright edge
+            renderer.strokeRoundedRect(slot, SlotGroove::kSlotRadius, 1.0f, NUIColor::white().withAlpha(0.08f));
+            return;
+        }
         const int lines = SlotGroove::lineCount(slot.height);
         for (int i = 0; i < lines; ++i)
             renderer.fillRect({slot.x, slot.y + SlotGroove::lineTop(i), slot.width, 1.0f}, line);
@@ -137,7 +141,9 @@ float UIMixerFader::handleWidth() const
 NUIRect UIMixerFader::readoutRect() const
 {
     const auto bounds = getBounds();
-    return NUIRect{bounds.x, bounds.y + 2.0f, bounds.width, TOP_PAD - 4.0f};
+    // In the new look the reading stands over the slot it belongs to, not over the scale and the slot together.
+    const float x = Skin::dark() ? bounds.x + MixerLane::slotCentre() - bounds.width * 0.5f : bounds.x;
+    return NUIRect{x, bounds.y + 2.0f, bounds.width, TOP_PAD - 4.0f};
 }
 
 float UIMixerFader::normFromDb(float db) const
@@ -218,7 +224,7 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
     }
     const auto metrics = renderer.getFontMetrics(kLabelSize);
     const float capH = metrics.capHeight > 0.0f ? metrics.capHeight : kLabelSize * 0.7f;
-    constexpr float kAir = 1.0f;
+    const float air = Skin::on() ? 3.0f : 1.0f; // the short Master's -12, -24 and -48 stood on each other
     constexpr float kPriority[] = {0.0f, 6.0f, -48.0f, -12.0f, -24.0f, -6.0f};
     float takenTop[6], takenBottom[6];
     int taken = 0;
@@ -230,7 +236,7 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
         const float top = y + 0.5f - capH * 0.5f, bottom = y + 0.5f + capH * 0.5f;
         bool clear = true;
         for (int i = 0; i < taken; ++i)
-            if (top < takenBottom[i] + kAir && bottom > takenTop[i] - kAir) { clear = false; break; }
+            if (top < takenBottom[i] + air && bottom > takenTop[i] - air) { clear = false; break; }
         if (!clear) continue;
         takenTop[taken] = top;
         takenBottom[taken] = bottom;

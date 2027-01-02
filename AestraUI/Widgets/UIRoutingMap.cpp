@@ -95,6 +95,7 @@ int UIRoutingMap::columnOf(uint32_t channelId) const {
 void UIRoutingMap::cacheThemeColors() {
     auto& tm = NUIThemeManager::getInstance();
     m_bg = tm.getColor("backgroundPrimary");
+    m_well = tm.getColor("meterBackground");
     m_panel = tm.getColor("backgroundSecondary");
     m_node = tm.getColor("surfaceTertiary");
     m_raised = tm.getColor("surfaceRaised");
@@ -170,7 +171,7 @@ void UIRoutingMap::rebuildGraph() {
         n.id = p.id;
         n.role = roleOf(*ch);
         n.label = channelDisplayName(ch->id, ch->name);
-        n.color = paletteIndexToARGB(ch->trackColorIndex);
+        n.color = trackPaintARGB(paletteIndexToARGB(ch->trackColorIndex));
         n.column = p.column;
         n.x = static_cast<float>(p.column) * kColStride;
         n.y = p.row * kRowPitch;
@@ -199,7 +200,7 @@ void UIRoutingMap::rebuildGraph() {
     }
     for (uint32_t id : m_plan.direct) {
         const auto* ch = byId[id];
-        m_direct.push_back({id, channelDisplayName(ch->id, ch->name), paletteIndexToARGB(ch->trackColorIndex)});
+        m_direct.push_back({id, channelDisplayName(ch->id, ch->name), trackPaintARGB(paletteIndexToARGB(ch->trackColorIndex))});
     }
     // A box the layout places never lands on one the user placed: it goes to the first free row below.
     m_arranged = std::any_of(m_nodes.begin(), m_nodes.end(), [](const Node& n) { return n.placed; });

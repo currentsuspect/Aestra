@@ -30,6 +30,35 @@ enum class Cut { Shallow, Deep, Slot };
 void bed(NUIRenderer& renderer, const NUIRect& rect, float radius, Cut cut = Cut::Shallow);
 void bed(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill, Cut cut = Cut::Shallow);
 
+/// The new look's surfaces (NUISkin.h). Under the Classic skin each is a plain fill, so a caller may use them freely.
+/// A panel stands on the ground (the browser, a window, the top bar).
+void panel(NUIRenderer& renderer, const NUIRect& rect, float radius);
+/// A docked panel's own edge in the new look, drawn after its content: rounded, with the ground showing around it.
+void panelEdge(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+/// A window that floats over others: its round shape, cut clean so what is behind shows at the corners. Everything drawn
+/// between the two calls is kept inside it. Classic draws nothing here.
+void beginWindow(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+void endWindow(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+NUIRect panelInside(const NUIRect& bounds); ///< what is left of @p bounds inside that edge
+/// A card stands on a panel (a track header, a strip, an inspector row); @p selected lightens it and draws the ring.
+void card(NUIRenderer& renderer, const NUIRect& rect, float radius, bool selected = false);
+/// A key you press: M, S, a step, a stop button.
+void key(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered = false);
+
+/// A row of a list (a project, a file, a place, a step): the chosen one is a key, the one under the pointer is tinted.
+/// Classic lays `selected` or `hover`, @p classicRadius round.
+void listRow(NUIRenderer& renderer, const NUIRect& rect, bool chosen, bool hovered, float classicRadius = 3.0f);
+/// Words on a listRow: @p rest, or @p onSelected when Classic's bone fill is under them. The new look's key is dark, so
+/// its words stay as they were.
+const NUIColor& rowInk(bool chosen, const NUIColor& rest, const NUIColor& onSelected);
+
+/// A step pad at rest, @p fill its colour: a small key, close to the well it sits in.
+/// The one light key of a group (Save, Play, the chosen side): bone, dark ink. New look only.
+void lightKey(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered = false);
+/// A square-cornered button of the older panels: a key in the new look, a plain @p classic rectangle otherwise.
+void button(NUIRenderer& renderer, const NUIRect& rect, bool hovered, const NUIColor& classic);
+void pad(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill);
+
 /// What an object is drawn with: its base colour and whether it is held (grabbed, lifted).
 struct ObjectLook {
     NUIColor base;
@@ -46,6 +75,8 @@ void object(NUIRenderer& renderer, const NUIRect& rect, float radius, bool held 
 /// ignored the rounded pills, chips and panels under them, so their corners poked out). @p radius is the hovered component's own
 /// corner radius (clamped to half its shorter side, so a capsule stays a capsule). Every hover and pressed fill goes through
 /// this, or fillRoundedRect with the component's radius; none uses fillRect over a rounded component (HoverShapeGuardTest).
+/// The new look's switch: a well with a bone knob on grey when on, a dark knob when off. @p track is 22 x 12.
+void toggle(NUIRenderer& renderer, const NUIRect& track, bool on);
 void hoverFill(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& color);
 
 /// A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of @p fill, set apart by
@@ -73,7 +104,7 @@ void glassRim(NUIRenderer& renderer, const NUIRect& rect, float radius);
 /// Design Spec, Slider (locked): a fader on its side. A 6px sunk slot across @p track (centred vertically), the
 /// travelled part in primary from the left, or from @p origin for a bipolar value (pan, width), with a 1px centre tick.
 /// @p t and @p origin are 0..1 along the slot. @p enabled false draws the travel in textDisabled.
-void sliderSlot(NUIRenderer& renderer, const NUIRect& track, float t, float origin = 0.0f, bool enabled = true);
+void sliderSlot(NUIRenderer& renderer, const NUIRect& track, float t, float origin = 0.0f, bool enabled = true, const NUIColor* travel = nullptr);
 /// The slider's cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one
 /// textPrimary centre line; @p held lifts it.
 void sliderCap(NUIRenderer& renderer, const NUIPoint& centre, bool held = false);

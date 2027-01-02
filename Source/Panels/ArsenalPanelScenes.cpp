@@ -114,8 +114,10 @@ void ArsenalPanel::showControlHints(const ::AestraUI::NUIMouseEvent& event) {
                       {m_stepsDecrementRect, "Fewer steps"},
                       {m_stepsValueRect, "Steps in the pattern"},
                       {m_stepsIncrementRect, "More steps"},
-                      {m_fitModeRect, "Show the whole pattern"},
-                      {m_scrollModeRect, "Bigger steps\nScroll to see the rest"},
+                      {m_zoomOutRect, "Show more bars\nCtrl and the wheel does the same"},
+                      {m_zoomInRect, "Bigger steps\nCtrl and the wheel does the same"},
+                      {m_zoomFitRect, "Show the whole pattern"},
+                      {m_gridBarGrab < 0.0f ? gridBarRect() : ::AestraUI::NUIRect{}, "Drag to move along the pattern\nDrag an end to see more or fewer bars"},
                       {caret, open ? "Close the sound and its step settings" : "Open the sound and its step settings"}});
 }
 

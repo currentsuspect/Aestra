@@ -36,7 +36,7 @@ void UIMixerMeter::cacheThemeColors()
     // The meter must read as a meter even at silence, otherwise a resting strip
     // shows only a fader and the "what is sounding" channel looks like padding.
     // At 0.3 alpha the track was invisible against the strip background.
-    m_colorBackground = theme.getColor("meterBackground").withAlpha(0.72f);
+    m_colorBackground = theme.getColor("meterBackground").withAlpha(Skin::dark() ? 1.0f : 0.72f);
     m_colorRailEdge = theme.getColor("textPrimary").withAlpha(0.12f);
     m_colorPeakHold = theme.getColor("textPrimary"); // #E5E5E8
     m_colorPeakOverlay = m_colorPeakHold.withAlpha(0.8f);
@@ -181,7 +181,8 @@ void UIMixerMeter::renderMeterBar(NUIRenderer& renderer, const NUIRect& bounds,
     // (onRender). The lane is exactly the fader's travel, so level reads against gain.
     const NUIColor& yellow = m_dimmed ? m_colorYellowDim : m_colorYellow;
     const NUIColor& red = m_dimmed ? m_colorRedDim : m_colorRed;
-    const NUIColor green = m_dimmed ? m_colorGreenDim : m_colorGreen;
+    const NUIColor own = m_tinted && Skin::dark() ? m_tint : m_colorGreen; // the new look: a channel's level in its track's colour
+    const NUIColor green = m_dimmed ? m_colorGreenDim : own;
     (void)clip;
     (void)peakOverlayDb; // Unused in this mode (bars are already showing fast peak)
 

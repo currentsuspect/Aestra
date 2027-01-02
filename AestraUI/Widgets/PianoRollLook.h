@@ -93,6 +93,7 @@ inline NUIColor noteBody(const NUIColor& unit) { return lightTheme() ? lightClip
 /// The keyboard (FD-63 D, "In the bed"): naturals and accidentals far enough apart to read as a keyboard at a glance.
 inline NUIColor naturalKey() {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+    if (Skin::dark()) return NUIColor::fromHex(0xa8a5a2);
     return lightTheme() ? t.backgroundSecondary : NUIColor::lerp(t.surfaceRaised, t.textPrimary, 0.15f).withAlpha(1.0f);
 }
 inline NUIColor accidentalKey() {
@@ -110,6 +111,7 @@ inline NUIColor hintRow(const NUIColor& step, bool root) {
 }
 /// Another sound's note: grey with a trace of its own hue, close to the bed, so it reads as somewhere else.
 inline NUIColor ghostFill(const NUIColor& unit, bool otherPattern) {
+    if (Skin::dark()) return NUIColor::fromHex(otherPattern ? 0x565453 : 0x6b6967);
     auto c = toOklch(unit);
     // A violet sound would melt into the violet rows, so it keeps more lightness between itself and them.
     const float nearRows = std::max(0.0f, std::cos(c.h - 5.10f));
@@ -128,6 +130,14 @@ inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
     const NUIColor step = light ? t.backgroundSecondary : NUIColor::lerp(bed, t.textPrimary, 0.085f).withAlpha(1.0f);
     const NUIColor rest = light ? t.surfaceTertiary : bed; // the theme's own deeper paper: ink mixed into it went grey
     const int pc = ((pitch % 12) + 12) % 12;
+    if (Skin::dark()) { // judged on the owner's TV, 29 Dec 2026: greys only, the notes are the only colour on the grid
+        const NUIColor plain = NUIColor::fromHex(0x151514), hint = NUIColor::fromHex(0x2d2c2b), home = NUIColor::fromHex(0x454443);
+        if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? bed : plain;
+        const int degree = (((pitch - rootKey) % 12) + 12) % 12;
+        if (degree == 0) return home;
+        if (!MusicTheory::isNoteInScale(pitch, rootKey, scale)) return NUIColor::fromHex(0x0b0b0a);
+        return degree == 3 || degree == 4 || degree == 7 ? hint : plain;
+    }
     if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? rest : step;
     if (pc == ((rootKey % 12) + 12) % 12) {
         return hintRow(step, true);

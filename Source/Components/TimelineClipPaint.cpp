@@ -23,6 +23,7 @@ AestraUI::NUIColor timelineBed() { return AestraUI::NUIThemeManager::getInstance
 } // namespace
 
 AestraUI::NUIColor identityFromARGB(uint32_t argb) {
+    argb = AestraUI::trackPaintARGB(argb);
     const float a = ((argb >> 24) & 0xFF) / 255.0f;
     const AestraUI::NUIColor color(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f,
                                    (argb & 0xFF) / 255.0f, a > 0.0f ? a : 1.0f);
@@ -35,6 +36,8 @@ AestraUI::NUIColor identityFromARGB(uint32_t argb) {
 }
 
 AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane) {
+    if (const auto* track = trackManager && lane.soundUnit != 0 ? trackManager->getTrack(lane.trackId) : nullptr) // a sound wears its track's colour
+        if (const auto* head = trackManager->getPlaylistModel().getLane(track->primaryLaneId()); head && head->soundUnit == 0) return laneIdentity(trackManager, *head);
     if (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) return identityFromARGB(lane.colorRGBA);
     // The channel's slot is its position in the mixer, as the strips and the Arsenal's route chips count it.
     int channelIndex = -1;
@@ -67,6 +70,15 @@ AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible) {
 
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected) {
+    if (AestraUI::Skin::on() && AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 0) {
+        // The new look: a solid deep shade of the track's own colour, never a wash over the bed.
+        const AestraUI::NUIColor bed = timelineBed();
+        const float k = selected ? 0.34f : 0.26f;
+        renderer.fillRect(paintedRect(visible), AestraUI::NUIColor(bed.r + (identity.r - bed.r) * k, bed.g + (identity.g - bed.g) * k,
+                                                                   bed.b + (identity.b - bed.b) * k, 1.0f));
+        renderer.fillRect({visible.x, visible.y, 1.0f, visible.height}, bed);
+        return;
+    }
     renderer.fillRect(paintedRect(visible), AestraUI::clipBodyTone(identity, selected,
                                                AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
     // Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.

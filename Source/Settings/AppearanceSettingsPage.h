@@ -1,9 +1,11 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "LookCards.h"
 #include "ISettingsPage.h"
 #include "NUIDropdown.h"
 #include "NUILabel.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "SettingsForm.h"
 
 namespace Aestra {
@@ -29,15 +31,17 @@ private:
     void createUI();
     void layoutComponents();
     void selectTheme(const std::string& themeName);
-    int indexForTheme(const std::string& themeName) const;
+    void selectSkin(AestraUI::NUISkin skin);
+    void showCurrent(); ///< the cards and the shade follow the pending theme and the surface that is on
 
     bool m_dirty = false;
     bool m_syncingSelection = false;
     std::string m_originalTheme;
     std::string m_pendingTheme;
-    
-    std::shared_ptr<AestraUI::NUILabel> m_themeLabel;
-    std::shared_ptr<AestraUI::NUIDropdown> m_themeDropdown;
+    AestraUI::NUISkin m_originalSkin = AestraUI::NUISkin::Classic;
+    std::shared_ptr<LookCards> m_surfaceCards;
+    std::shared_ptr<LookCards> m_paletteCards;
+    std::shared_ptr<AestraUI::NUIDropdown> m_shadeDropdown; ///< dark, light, high contrast
 };
 
 } // namespace Aestra

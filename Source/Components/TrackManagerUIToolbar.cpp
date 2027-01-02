@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
 // TrackManagerUI — toolbar, tools, and tool cursors.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
+#include "../AestraUI/Core/NUISkin.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TrackManagerUI.h"
@@ -238,7 +240,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     }
 
     // Track resize: a header's bottom edge, or a resize in progress.
-    if (m_resizingRow >= 0 || (hoverCurrent && trackResizeEdgeAt(m_lastMousePos) >= 0)) {
+    if (m_resizingRow >= 0 || m_headerDragX >= 0.0f || (hoverCurrent && (onHeaderEdge(m_lastMousePos) || trackResizeEdgeAt(m_lastMousePos) >= 0))) {
         return true;
     }
 
@@ -474,11 +476,18 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     // The row: the bed with a hairline under it, so the band reads as toolbar, minimap, ruler. (It was a raised-surface
     // wash, which came out as a grey that is neither the bed nor a card: the slab the 21 Nov sweep removed.)
     const AestraUI::NUIRect row(bounds.x, bounds.y, bounds.width, kTimelineToolbarHeight);
-    renderer.fillRect(row, theme.getColor("backgroundPrimary"));
-    renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
+    if (AestraUI::Skin::dark()) {
+        renderer.fillRect(row, theme.getColor("backgroundPrimary"));
+        AestraUI::Depth::panel(renderer, {row.x + 2.0f, row.y + 2.0f, row.width - 6.0f, row.height - 3.0f}, 6.0f);
+    } else {
+        renderer.fillRect(row, theme.getColor("backgroundPrimary"));
+        renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
+    }
 
     // Design Spec: buttons in a toolbar are soft squircles with the quiet hover (one step lighter, no outline).
+    const bool dark = AestraUI::Skin::dark();
     const auto outlined = [&](const AestraUI::NUIRect& r, bool hovered) {
+        if (dark) return AestraUI::Depth::key(renderer, {r.x, r.y + 1.0f, r.width, r.height - 2.0f}, 6.0f, hovered);
         renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
     };
     // Icon buttons (Design Spec): no fill at rest, one step lighter on hover, sunk with an accent glyph when latched.
@@ -502,7 +511,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         const float thumbX = m_toolbarBounds.x + 3.0f + at * kToolButtonWidth + std::clamp(at - 3.0f, 0.0f, 1.0f) * kToolGroupGap;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
         AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
-        renderer.fillRect({std::round(m_muteToolBounds.right() + kToolGroupGap * 0.5f), m_toolbarBounds.y + 5.0f, 1.0f,
+        if (!dark) renderer.fillRect({std::round(m_muteToolBounds.right() + kToolGroupGap * 0.5f), m_toolbarBounds.y + 5.0f, 1.0f,
                            m_toolbarBounds.height - 10.0f}, border.withAlpha(0.6f));
     }
     const char* name = clipToolName(m_currentTool);
@@ -522,7 +531,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     }
     renderClipToolButtons(renderer);
     const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
-    if (m_toolNameShown) renderer.drawText(name, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
+    if (m_toolNameShown) renderer.drawText(name, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(dark ? 1.0f : 0.8f));
 
     // SNAP value: small caps label, then the current value and a caret.
     if (m_snapValueMaxW <= 0.0f) {
@@ -539,16 +548,19 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         const float ty = renderer.calculateTextY(r, smallSize);
         const bool labelled = r.width >= 40.0f + m_snapValueMaxW; // squeezed: the value alone, not the value over its neighbour
         const float valueX = r.x + (labelled ? 40.0f : 6.0f);
-        if (labelled) renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
+        if (labelled) renderer.drawText(AestraUI::Skin::label("SNAP"), {r.x + 6.0f, ty}, smallSize, text.withAlpha(dark ? 0.68f : 0.45f));
         const std::string value = (m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None)
                                       ? AestraUI::MusicTheory::getSnapName(m_snapSetting)
                                       : std::string("Off");
         renderer.drawText(value, {valueX, renderer.calculateTextY(r, fontSize)}, fontSize,
-                          text.withAlpha(m_snapHovered ? 1.0f : 0.85f));
+                          text.withAlpha(m_snapHovered || dark ? 1.0f : 0.85f));
         // Caret drawn, not typed: the UI font has no down-triangle glyph.
         const float cx = valueX + renderer.measureText(value, fontSize).width + 7.0f;
         const float cy = std::round(r.y + r.height * 0.5f);
-        for (int i = 0; i < 3; ++i) {
+        if (dark) {
+            const AestraUI::NUIPoint chevron[] = {{cx - 1.0f, cy - 1.5f}, {cx + 2.0f, cy + 1.5f}, {cx + 5.0f, cy - 1.5f}};
+            renderer.drawPolyline(chevron, 3, 1.2f, text.withAlpha(0.68f));
+        } else for (int i = 0; i < 3; ++i) {
             renderer.fillRect({cx - 2.0f + static_cast<float>(i), cy - 1.0f + static_cast<float>(i),
                                5.0f - 2.0f * static_cast<float>(i), 1.0f},
                               text.withAlpha(0.6f));
@@ -566,10 +578,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             else ++tracks;
         }
         const AestraUI::NUIRect corner(bounds.x + 10.0f, bounds.y + kTimelineRulerTop, 160.0f, kTimelineRulerHeight);
-        std::string count = std::to_string(tracks) + (tracks == 1 ? " TRACK" : " TRACKS");
-        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " LANE" : " LANES");
+        std::string count = std::to_string(tracks) + (tracks == 1 ? " track" : " tracks");
+        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " lane" : " lanes");
         if (m_foldedEmptyTracks > 0)
-            count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
+            count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " empty";
+        count = AestraUI::Skin::label(count);
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
                           AestraUI::NUIThemeManager::getInstance().getColor("textMuted")); // 6:1; the ink at 40% was 3.5:1
     }
@@ -601,12 +614,12 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     }
     if (m_fitSongBounds.width > 0.0f) {
         outlined(m_fitSongBounds, m_fitSongHovered);
-        renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered ? 1.0f : 0.8f));
+        renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered || dark ? 1.0f : 0.8f));
     }
     if (m_addTrackBounds.width <= 0.0f) return;
     const bool addHovered = m_addTrackBtn && m_addTrackBtn->isHovered();
     outlined(m_addTrackBounds, addHovered);
-    renderer.drawTextCentered("+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered ? 1.0f : 0.85f));
+    AestraUI::Marks::centredLabel(renderer, "+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered || dark ? 1.0f : 0.85f));
 }
 
 bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
@@ -1015,6 +1028,10 @@ void TrackManagerUI::renderCursorOverlay(AestraUI::NUIRenderer& renderer) {
     // Drawn where the pointer really is. m_lastMousePos is only what the timeline last heard (the title bar takes
     // moves over it, so the hand froze at its edge) and a clip drag clamps it to the grid.
     const AestraUI::NUIPoint at = m_hasWindowPointerPos ? m_windowPointerPos : m_lastMousePos;
+    if (onHeaderEdge(at)) {
+        AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeEW, at);
+        return;
+    }
     if (m_resizingRow >= 0 || trackResizeEdgeAt(at) >= 0) {
         AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeNS, at);
         return;

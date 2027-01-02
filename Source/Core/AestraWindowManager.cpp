@@ -223,6 +223,10 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         else
             Log::warning(std::string("AESTRA_THEME_OVERRIDES: could not load ") + overrides);
     }
+    themeManager.setTrackHeaderWidth(preferences.trackHeaderWidth);
+    // Settings > Look > Surface; AESTRA_SKIN=tactile, flat or classic wins over it for one run (photographs, comparisons).
+    const char* skin = std::getenv("AESTRA_SKIN");
+    themeManager.setSkin(AestraUI::Skin::fromName(skin && *skin ? std::string(skin) : preferences.skin));
     Log::info("Theme system initialized");
 
     // Create root component
@@ -397,6 +401,10 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setMouseButtonCallback([this](int button, bool pressed) { // Fixed signature
+        // A press anywhere but on the tempo closes its editor and keeps what was typed (the top bar's keys take no focus).
+        if (auto* tempo = pressed ? tempoDisplay() : nullptr;
+            tempo && !tempo->getBounds().contains({static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY)}))
+            tempo->endBPMEdit(true);
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::MouseClick);
         // A sheet is modal - consume all mouse events when visible (first: the picker can sit over missing assets)
@@ -591,6 +599,11 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.modifiers = m_keyModifiers;
             m_confirmationDialog->onKeyEvent(event);
             return;
+        }
+
+        // Escape closes the tempo's editor first, whoever has the keyboard.
+        if (pressed && convertToNUIKeyCode(key) == AestraUI::NUIKeyCode::Escape) {
+            if (auto* tempo = tempoDisplay(); tempo && tempo->endBPMEdit(false)) return;
         }
 
         // Ctrl+S saves. Placed after every modal block: a dialog cannot be saved behind,
@@ -889,6 +902,12 @@ bool AestraWindowManager::textlessModalVisible() const {
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
            (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
            (m_aboutPanel && m_aboutPanel->isDialogVisible());
+}
+
+Aestra::BPMDisplay* AestraWindowManager::tempoDisplay() const {
+    auto* bar = m_content ? m_content->getTransportBar() : nullptr;
+    auto* info = bar ? bar->getInfoContainer() : nullptr;
+    return info ? info->getBPMDisplay() : nullptr;
 }
 
 Aestra::ModalSheet* AestraWindowManager::visibleSheet() const {

@@ -48,12 +48,16 @@ inline Right rightFor(float stripWidth, float reserved) {
     return tiers[5];
 }
 
-/// Fit | Scroll: 108 wide with room; under 560 px of panel it keeps only the two minimum hit areas (30 and 46: the word "Scroll").
-struct Fit { float width, fitHalf; };
-inline Fit fitFor(float panelWidth) { return panelWidth >= 560.0f ? Fit{108.0f, 46.0f} : Fit{76.0f, 30.0f}; }
+/// The zoom: minus, "4 of 8 bars", plus, Fit. Under 700 px of panel the words go; under 560 only the smallest hit areas are left.
+struct Zoom { float width, button, text, fit, gap, inset; };
+inline Zoom zoomFor(float panelWidth) {
+    if (panelWidth >= 700.0f) return {196.0f, 30.0f, 81.0f, 40.0f, 3.0f, 3.0f};
+    if (panelWidth >= 560.0f) return {108.0f, 28.0f, 0.0f, 40.0f, 3.0f, 3.0f};
+    return {76.0f, 24.0f, 0.0f, 28.0f, 0.0f, 0.0f};
+}
 
-/// The scene strip's width in a header @p headerWidth wide: 16 px in, the strip, a 12 px gap, the Fit | Scroll toggle, 16 px out.
-inline float sceneStripWidth(float headerWidth, float panelWidth) { return std::max(0.0f, headerWidth - 16.0f - 12.0f - fitFor(panelWidth).width - 16.0f); }
+/// The scene strip's width in a header @p headerWidth wide: 16 px in, the strip, a 12 px gap, the zoom, 16 px out.
+inline float sceneStripWidth(float headerWidth, float panelWidth) { return std::max(0.0f, headerWidth - 16.0f - 12.0f - zoomFor(panelWidth).width - 16.0f); }
 
 /// The bars and steps pills. Wide: "2 bars" / "32 steps" with the unit words. Narrow (the head under 262 px): bare numbers, tight gaps.
 struct Steppers {

@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios – All Rights Reserved. Licensed for personal & educational use only.
 #include "WindowPanel.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "PanelFrame.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -259,8 +260,12 @@ void WindowPanel::renderWithMotion(AestraUI::NUIRenderer& renderer) {
 void WindowPanel::renderShown(AestraUI::NUIRenderer& renderer) {
     // Rolled up it is a title bar and nothing else: what a panel draws for itself (the Arsenal's header, ruler and rows)
     // stayed on screen (owner, 27 Dec 2026).
+    auto shape = getBounds();
+    if (m_minimized) shape.height = m_titleBarHeight;
+    if (!m_fullWindow) AestraUI::Depth::beginWindow(renderer, shape);
     if (m_minimized) renderPanel(renderer);
     else renderContent(renderer);
+    if (!m_fullWindow) AestraUI::Depth::endWindow(renderer, shape);
 }
 
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
@@ -300,10 +305,13 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // It is there or it is not, so it reads by shape as well as colour; nothing moves when it appears.
     const bool ownsKeys = m_keyOwnerRole != WorkspaceFocusModel::KeyOwner::None &&
                           WorkspaceFocusModel::currentKeyOwner() == m_keyOwnerRole;
+    // On the title's own middle line (or that of the controls sharing the bar), and in the new look bright enough to see.
+    const float titleMid = m_titleBarAccessory && m_titleBarAccessory->isVisible() ? m_titleBarAccessory->getBounds().center().y : bounds.y + m_titleBarHeight * 0.5f;
     const auto drawKeyTick = [&]() {
         if (!ownsKeys) return;
-        const float x = bounds.x + 5.0f, y = bounds.y + (m_titleBarHeight - 10.0f) * 0.5f;
-        renderer.fillRoundedRect({x, y, 3.0f, 10.0f}, 1.5f, theme.getColor("selected"));
+        const bool skin = AestraUI::Skin::dark();
+        const float x = std::round(bounds.x) + (skin ? 4.0f : 5.0f), y = std::round(titleMid - (skin ? 4.0f : 5.0f));
+        renderer.fillRoundedRect({x, y, 3.0f, skin ? 9.0f : 10.0f}, 1.5f, theme.getColor(skin ? "textPrimary" : "selected"));
     };
     
     // Draw title bar
@@ -315,10 +323,11 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // border at the corner, a line that curves in and is not complete. Square corners make every edge a whole line.
     // The body is the bed (backgroundPrimary, the page's #0a0a0a in Ink): rows, cards and keys rise from it as lighter
     // surfaces instead of sitting inside a flat mid-grey slab. The border keeps the frame.
-    auto bodyColor = theme.getColor("backgroundPrimary");
+    const char* surface = AestraUI::Skin::on() ? "backgroundSecondary" : "backgroundPrimary";
+    auto bodyColor = theme.getColor(surface);
     // Title bar shares the transport bar's charcoal (backgroundSecondary) so all
     // docked-panel chrome reads as one consistent surface.
-    auto titleBarColor = theme.getColor("backgroundPrimary"); // the panel surface: the header is part of it, separated by the border line
+    auto titleBarColor = theme.getColor(surface); // the panel surface: the header is part of it, separated by the border line
     auto borderColor = theme.getColor("border");
     // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
     // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
@@ -360,7 +369,7 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
         renderer.fillRect(bounds, bodyColor);
         renderer.fillRect(titleBarRect, titleBarColor);
         // The divider runs the full width inside the frame, so it meets the sides in a T (PanelFrame.h).
-        renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
+        if (!AestraUI::Skin::dark()) renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
     } else {
         // Minimized: titlebar only
         renderer.fillRect(titleBarRect, titleBarColor);
@@ -369,11 +378,12 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // Draw title text
     auto textColor = theme.getColor("textSecondary"); // Use secondary text color
     float fontSize = 11.0f; // the 11 px capitals the Arsenal header already uses, on every panel
-    std::string caps = m_title;
-    std::transform(caps.begin(), caps.end(), caps.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    const std::string caps = AestraUI::Skin::label(m_title);
+    if (AestraUI::Skin::on()) { fontSize = 12.5f; textColor = theme.getColor("textPrimary"); }
     auto titleSize = renderer.measureText(caps, fontSize);
     float textX = bounds.x + 12.0f;
-    float textY = bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f;
+    // On one line with the controls that share the title bar.
+    float textY = renderer.labelTop(titleMid, fontSize, bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f);
     renderer.drawText(caps, AestraUI::NUIPoint(textX, textY), fontSize, textColor);
     drawKeyTick();
     
@@ -400,7 +410,7 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
 
     // The frame last, as one closed rectangle of whole-pixel lines: the content fills the panel's whole width below the title
     // bar, so a frame drawn before it was painted over on the left, right and bottom (QA 6 Dec; WindowPanelFrameOnTopTest).
-    Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
+    if (!AestraUI::Skin::dark()) Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
 }
 
 void WindowPanel::onResize(int width, int height) {

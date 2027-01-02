@@ -83,7 +83,6 @@ public:
     /** @brief Callback fired when the row is dropped at a new index. */
     std::function<void(Aestra::Audio::UnitID, int)> m_onDrop;
     /** @brief Callback that requests a color picker for the unit. */
-    std::function<void()> m_onRequestColorPicker;
     /** @brief Callback used to open the unit editor. */
     std::function<void(Aestra::Audio::UnitID)> m_onEditUnit;
     std::function<void(Aestra::Audio::UnitID)> m_onRequestSampleEditor;
@@ -120,7 +119,6 @@ public:
 
     void setOnDragStart(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDragStart = cb; }
     void setOnDrop(std::function<void(Aestra::Audio::UnitID, int)> cb) { m_onDrop = cb; }
-    void setOnRequestColorPicker(std::function<void()> cb) { m_onRequestColorPicker = cb; }
     void setOnEditUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onEditUnit = cb; }
     void setOnRequestSampleEditor(std::function<void(Aestra::Audio::UnitID)> cb) { m_onRequestSampleEditor = cb; }
     void setOnLoadUnitSample(std::function<void(Aestra::Audio::UnitID)> cb) { m_onLoadUnitSample = cb; }
@@ -155,12 +153,11 @@ public:
     void setStepCount(int count);
 
     /**
-     * @brief Choose whether the grid fits the whole loop to width or keeps a
-     *        readable minimum pad size and scrolls. Owned by the panel so all
-     *        rows + the header agree.
-     * @param fit True to fit the entire loop (pads shrink, no scroll).
+     * @brief The width of one step, from the panel's zoom, so all rows and the
+     *        ruler agree. 0 fits the whole loop.
+     * @param scrolls True when the loop reaches past the row: the wheel moves it.
      */
-    void setFitToWidth(bool fit);
+    void setStepWidth(float width, bool scrolls);
     /**
      * @brief Get the visible step count for the sequencer section.
      * @return Number of rendered steps.
@@ -306,17 +303,17 @@ private:
     
     // Step sequencer
     int m_stepCount = 16;
-    bool m_fitToWidth = true; // Fit whole loop vs readable-min + scroll
+    float m_stepWidth = 0.0f; ///< from the panel's zoom; 0 fits the whole loop
+    bool m_gridScrolls = false;
     float m_scrollX = 0.0f;
 
-    // Pad width for the current fit mode: fit shrinks to show every step,
-    // scroll mode keeps a readable minimum and lets m_scrollX page the grid.
+    // Pad width: the panel's zoom, or the whole loop in the width.
     // The 4-step group gap is carved out of the available width so fit mode
     // still shows the whole loop exactly (content = stepWidth * N + gaps).
     float gridStepWidth(float availWidth) const {
         const float groupTotal = static_cast<float>((m_stepCount + 3) / 4) * kStepGroupGap;
         const float w = std::max(0.0f, availWidth - groupTotal) / static_cast<float>(std::max(1, m_stepCount));
-        return m_fitToWidth ? std::max(w, 4.0f) : std::max(w, PAD_MIN_SIZE);
+        return m_stepWidth > 0.0f ? m_stepWidth : std::max(w, 4.0f);
     }
     std::function<void(float)> m_onGridScroll; // Panel-owned shared scroll (see setOnGridScroll)
     NUIRect m_viewport{}; // Panel list viewport; empty = unrestricted
@@ -364,7 +361,7 @@ private:
     void drawContent(NUIRenderer& renderer); // Main drawing logic (cached)
     void drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds);
     void drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds);
-    void drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds);
+    void drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds, const NUIRect& clip);
     bool shouldUseNoteRoll() const;
     // Current playhead position within the active pattern (looped), in beats.
     // Returns -1 when the transport is not driving the Arsenal (not pattern

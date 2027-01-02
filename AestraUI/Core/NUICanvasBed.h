@@ -17,6 +17,7 @@ inline NUIColor canvasBed(const NUIColor& outerBed, const NUIColor& panelBody) {
 /// The canvas bed for the current theme.
 inline NUIColor canvasBed() {
     const auto& tm = NUIThemeManager::getInstance();
+    if (Skin::on() && tm.getCurrentTheme().mode == 0) return tm.getCurrentTheme().timelineBed; // cut into the ground
     return canvasBed(tm.getColor("timelineBed"), tm.getColor("backgroundPrimary"));
 }
 

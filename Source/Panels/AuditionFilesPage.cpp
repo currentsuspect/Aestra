@@ -1,4 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "AuditionFilesPage.h"
 #include "../AestraUI/Core/NUIWheel.h"
 
@@ -88,7 +90,8 @@ void AuditionFilesPage::onRender(NUIRenderer& r) {
     const NUIRect b = getBounds();
     const Layout l = layout();
     r.fillRect(b, theme.getColor("backgroundPrimary"));
-    r.fillRect({b.right() - 1.0f, b.y, 1.0f, b.height}, rule);
+    if (Skin::dark()) Depth::panel(r, {b.x + 2.0f, b.y + 4.0f, b.width - 5.0f, b.height - 8.0f}, 8.0f);
+    else r.fillRect({b.right() - 1.0f, b.y, 1.0f, b.height}, rule);
 
     r.drawText("Files", {l.header.x, l.header.y}, 20.0f, text);
     // The path, from the right so the folder you are in is always the part you can read.
@@ -97,14 +100,17 @@ void AuditionFilesPage::onRender(NUIRenderer& r) {
     while (pw > l.path.width && path.size() > 4) { path.erase(0, 4); pw = r.measureText("..." + path, 11.0f).width; if (pw <= l.path.width) { path = "..." + path; break; } }
     r.drawText(path, {l.path.x, std::round(r.calculateTextY(l.path, 11.0f))}, 11.0f, muted);
     const bool upHot = m_hoverControl == "up";
-    r.fillRect(l.up, upHot ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
+    Depth::button(r, l.up, upHot, theme.getColor(upHot ? "surfaceRaised" : "surfaceTertiary"));
     const float uw = r.measureText("Up", 11.0f).width;
     r.drawText("Up", {l.up.x + (l.up.width - uw) * 0.5f, std::round(r.calculateTextY(l.up, 11.0f))}, 11.0f, text);
 
     for (size_t i = 0; i < l.places.size(); ++i) {
         const bool here = m_places[i].path == m_dir;
         const bool hot = m_hoverControl == "place" + std::to_string(i);
-        r.fillRect(l.places[i], here ? theme.getColor("selectionFill") : hot ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
+        if (Skin::dark()) {
+            if (here) Depth::key(r, l.places[i], 7.0f);
+            else Depth::bed(r, l.places[i], 7.0f, Depth::Cut::Shallow);
+        } else r.fillRect(l.places[i], here ? theme.getColor("selectionFill") : hot ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
         const float tw = r.measureText(m_places[i].name, 11.0f).width;
         r.drawText(m_places[i].name, {l.places[i].x + (l.places[i].width - tw) * 0.5f, std::round(r.calculateTextY(l.places[i], 11.0f))}, 11.0f, here ? text : muted);
     }
@@ -136,8 +142,8 @@ void AuditionFilesPage::onRender(NUIRenderer& r) {
         if (hot) {
             const NUIRect play = playButton(row), ref = refButton(row);
             for (const auto& btn : {std::make_pair(play, std::string("Play")), std::make_pair(ref, std::string("+ Reference"))}) {
-                r.fillRect(btn.first, theme.getColor("backgroundSecondary"));
-                r.strokeRect(btn.first, 1.0f, rule);
+                Depth::button(r, btn.first, false, theme.getColor("backgroundSecondary"));
+                if (!Skin::dark()) r.strokeRect(btn.first, 1.0f, rule);
                 const float tw = r.measureText(btn.second, 10.5f).width;
                 r.drawText(btn.second, {btn.first.x + (btn.first.width - tw) * 0.5f, std::round(r.calculateTextY(btn.first, 10.5f))}, 10.5f, muted);
             }

@@ -242,7 +242,8 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     // list is open, as the preset picker does with its fold; hover lightens it one step.
     const float cornerRadius = buttonRadius(bounds.height);
     const bool hovered = isEnabled() && isHovered();
-    Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
+    if (Skin::dark() && !isOpen_) Depth::key(renderer, bounds, std::min(cornerRadius, 7.0f)); // something you press; its open list sinks it
+    else Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
     if (!isOpen_ && headerMotion_.hover() > 0.0f) {
         const NUIColor hover = themeManager.getColor("hover");
         renderer.fillRoundedRect(bounds, cornerRadius, hover.withAlpha(hover.a * headerMotion_.hover()));
@@ -280,7 +281,7 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
         }
         
         NUISize finalTextSize = renderer.measureText(displayText, fontSize);
-        float textY = bounds.y + (bounds.height - finalTextSize.height) * 0.5f;
+        float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - finalTextSize.height) * 0.5f);
         renderer.drawText(displayText, NUIPoint(textBounds.x, textY), fontSize,
                           isEnabled() ? textColor_ : props.textDisabled);
     }
@@ -611,7 +612,7 @@ void NUIDropdown::renderItem(NUIRenderer& renderer, int index, const NUIRect& bo
         }
         
         NUISize finalTextSize = renderer.measureText(displayText, fontSize);
-        float textY = bounds.y + (bounds.height - finalTextSize.height) * 0.5f;
+        float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - finalTextSize.height) * 0.5f);
         renderer.drawText(displayText, NUIPoint(textBounds.x, textY), fontSize, curText);
     }
 }

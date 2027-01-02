@@ -3,6 +3,7 @@
 
 #include "NUITypes.h"
 
+#include <optional>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -72,6 +73,7 @@ struct EmberColors {
     NUIColor inkSoft;   ///< labels
     NUIColor inkMuted;  ///< section headers, axis text
     NUIColor inkOff;    ///< bypassed or disabled marks
+    NUIColor travel;    ///< how far a knob or slider is turned: the track's colour in the new look, else primary
     NUIColor primary;   ///< value arc, selected underline
     NUIColor primaryHover;
     NUIColor secondary; ///< curves and readable violet
@@ -83,6 +85,18 @@ struct EmberColors {
     NUIColor gridMinor;
 };
 EmberColors emberColors();
+
+/// While one lives, the panel being drawn shows what it measures and how far its knobs are turned in the colour of the track
+/// it sits on. Only the new look does (NUISkin.h); a panel with no track keeps the neutral bone.
+class PanelAccent {
+public:
+    explicit PanelAccent(const std::optional<NUIColor>& colour);
+    ~PanelAccent();
+    PanelAccent(const PanelAccent&) = delete;
+    PanelAccent& operator=(const PanelAccent&) = delete;
+private:
+    std::optional<NUIColor> m_before;
+};
 
 enum class KnobSize { Large, Medium, Small };
 enum class ControlState { Idle, Hover, Drag, Disabled };

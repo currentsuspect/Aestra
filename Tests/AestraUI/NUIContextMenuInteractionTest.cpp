@@ -488,7 +488,48 @@ void testChevronPointsWhereTheSubmenuOpens() {
     }
 }
 
+struct RowsMenu : NUIContextMenu { using NUIContextMenu::getItemRect; };
+
+void testAColourRowIsPickedByItsSquare() {
+    auto root = std::make_shared<NUIComponent>();
+    root->setBounds({0, 0, 800, 600});
+    auto menu = std::make_shared<RowsMenu>();
+    root->addChild(menu);
+    menu->addItem("Rename", []() {});
+    int picked = -1;
+    menu->addColors(std::vector<NUIColor>(8, NUIColor::white()), 2, [&](int i) { picked = i; });
+    menu->showAt(100, 100);
+    const NUIRect row = menu->getItemRect(1);
+    check(row.width - 16.0f >= 8.0f * 20.0f, "the menu is wide enough for eight squares");
+    const auto at = [&](float x, bool down) {
+        NUIMouseEvent e;
+        e.position = {x, row.y + row.height * 0.5f};
+        e.button = NUIMouseButton::Left;
+        e.pressed = down;
+        e.released = !down;
+        menu->onMouseEvent(e);
+    };
+    const float x = row.x + 8.0f + (row.width - 12.0f) / 8.0f * 5.4f; // inside the sixth square
+    at(x, true);
+    at(x, false);
+    check(picked == 5, "a click picks the square under it");
+    check(!menu->isVisible(), "and closes the menu");
+
+    picked = -1;
+    menu->showAt(100, 100);
+    menu->onKeyEvent(press(NUIKeyCode::End));
+    menu->onKeyEvent(press(NUIKeyCode::Enter));
+    check(picked == -1, "Enter picks nothing before a square is reached");
+    menu->showAt(100, 100);
+    menu->onKeyEvent(press(NUIKeyCode::End));
+    menu->onKeyEvent(press(NUIKeyCode::Right));
+    menu->onKeyEvent(press(NUIKeyCode::Right));
+    menu->onKeyEvent(press(NUIKeyCode::Enter));
+    check(picked == 1, "the arrow keys walk the squares and Enter picks one");
+}
+
 int main() {
+    testAColourRowIsPickedByItsSquare();
     testAMenuKeptOutOfTheTreeOpensInTheCurrentTheme();
     testChevronPointsWhereTheSubmenuOpens();
     testDeleteVerbsAreDestructiveAndChecksShareOneLeadingSlot();

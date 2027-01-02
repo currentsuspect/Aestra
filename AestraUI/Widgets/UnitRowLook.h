@@ -214,6 +214,8 @@ struct SceneTile {
 };
 
 inline SceneTile sceneTile(const NUIThemeProperties& t, bool selected, bool hovered) {
+    if (Skin::on() && t.mode == 0) // the tile itself is a well, or a key when it is the one open
+        return {t.surfaceRaised, t.surfaceRaised, selected || hovered ? t.textPrimary : t.textSecondary, selected ? t.warning : t.controlGuide, t.textDisabled};
     if (selected)
         return {t.primary, t.primary, t.textOnPrimary, t.textOnPrimary, NUIColor::lerp(t.primary, t.textOnPrimary, 0.35f)};
     return {hovered ? t.surfaceRaised : t.backgroundSecondary, hovered ? t.border : t.borderSubtle, t.textPrimary,

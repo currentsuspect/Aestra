@@ -602,8 +602,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
         auto sampler = [this]() -> std::pair<double, double> {
             // A level still being dragged is in the copy as it is heard. It is not an edit yet: that would end the redo list.
             const double tempo = projectTempo();
-            const double playhead =
-                (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
+            const double playhead = m_content ? m_content->songPosition() : 0.0;
             return {tempo, playhead};
         };
         auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
@@ -624,7 +623,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerial
         if (!m_content || !m_content->getTrackManager())
             return false;
         const double tempo = projectTempo();
-        const double playhead = m_content->getTrackManager()->getPosition();
+        const double playhead = m_content->songPosition();
         auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
         if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
             return false;
@@ -771,15 +770,6 @@ void AestraApp::ensureSettingsAndDialogs() {
 // so neither depends on the other having built the (lazily created) dialog first.
 // @p pageId selects a page first (show() keeps the active page); empty keeps whichever page
 // the dialog was last on, which is what File -> Settings does.
-void AestraApp::openAboutPanel() {
-    if (!m_windowManager) return;
-    if (!m_aboutPanel) {
-        m_aboutPanel = std::make_shared<AboutPanel>();
-        m_windowManager->setAboutPanel(m_aboutPanel);
-    }
-    m_aboutPanel->show();
-}
-
 void AestraApp::openSettings(const std::string& pageId) {
     ensureSettingsAndDialogs();
     if (auto dialog = m_windowManager->getSettingsDialog()) {
@@ -1803,6 +1793,7 @@ void AestraApp::shutdown() {
     // where no recovery is pending and the on-disk project is the keeper.
 
     // Save preferences and UI state (Issue #120)
+    Preferences::instance().trackHeaderWidth = AestraUI::Skin::headerWidth();
     Preferences::instance().save();
 
     // Capture current window/panel states and save UI state
@@ -2256,7 +2247,7 @@ AestraApp::serializeCurrentProject(int indentSpaces, const ProjectSerializer::UI
     }
 
     const double tempo = projectTempo();
-    const double playhead = m_content->getTrackManager()->getPosition();
+    const double playhead = m_content->songPosition();
 
     return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState, capturer);
 }
@@ -2274,7 +2265,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
 
     m_content->settleDrags(true, true);
     const double tempo = projectTempo();
-    const double playhead = m_content->getTrackManager()->getPosition();
+    const double playhead = m_content->songPosition();
     const auto uiState = captureUIState();
 
     // A project's lasting id (ProjectIdentity.h): kept by Save, new for Save As, the copy's own for Save a Copy.

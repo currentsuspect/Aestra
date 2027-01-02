@@ -120,43 +120,58 @@ int main() {
         check(two.dropLineY(two.contentHeight + 200.0f) <= two.contentHeight, "far below: under the last row");
     }
 
-    std::cout << "[8] a wheel notch lands on a bar line, and reversing never skips one\n";
+    std::cout << "[8] the grid glides to where the wheel sent it, and stops there\n";
     {
-        // A 4-bar loop in a 2.75-bar viewport: the clamp stops at 1.25 bars, not on a bar line.
-        const float bar = 100.0f;
-        const float maxScroll = 1.25f * bar;
-        check(Audio::ArsenalGridScroll::nextBarOffset(0.0f, bar, maxScroll, +1) == bar, "forward from the start: the next bar");
-        const float clampedToEnd = std::min(2.0f * bar, maxScroll); // bar 2 is past the end
-        check(Audio::ArsenalGridScroll::nextBarOffset(bar, bar, maxScroll, +1) == clampedToEnd,
-              "forward from bar 1: the clamp, since bar 2 is past the end");
-        check(Audio::ArsenalGridScroll::nextBarOffset(maxScroll, bar, maxScroll, -1) == bar,
-              "reverse from the clamped 1.25 bars: back to bar 1, not past it to 0");
-        check(Audio::ArsenalGridScroll::nextBarOffset(bar, bar, maxScroll, -1) == 0.0f, "reverse from a bar line: the bar before");
-        check(Audio::ArsenalGridScroll::nextBarOffset(1.5f * bar, bar, maxScroll, -1) == bar,
-              "reverse from half a bar past a line: back to that line");
-        check(Audio::ArsenalGridScroll::nextBarOffset(0.0f, bar, maxScroll, -1) == 0.0f, "reverse at the start: nowhere to go");
+        using namespace Audio::ArsenalGridScroll;
+        float at = 0.0f, last = 0.0f;
+        bool forward = true;
+        int frames = 0;
+        for (; at != 80.0f && frames < 200; ++frames) {
+            at = glide(at, 80.0f, 1.0 / 60.0);
+            forward = forward && at > last && at <= 80.0f;
+            last = at;
+        }
+        check(frames > 5 && frames < 40, "a notch takes several frames, and under two thirds of a second");
+        check(forward, "never back, never past the end");
+        check(glide(0.0f, 80.0f, 0.0) == 0.0f, "no time, no movement");
     }
 
-    std::cout << "[9] equal wheel distance moves equal bars, however it is split\n";
+    std::cout << "[9] the bar's thumb: its size, its place, and back to an offset\n";
     {
-        const float barPx = 40.0f; // one wheel notch
-        float combined = 0.0f;
-        const int once = Audio::ArsenalGridScroll::wheelBars(combined, 40.0f, barPx);
-        float split = 0.0f;
-        const int firstHalf = Audio::ArsenalGridScroll::wheelBars(split, 20.0f, barPx);
-        const int secondHalf = Audio::ArsenalGridScroll::wheelBars(split, 20.0f, barPx);
-        check(once == 1 && firstHalf == 0 && secondHalf == 1,
-              "40 px once and 20 + 20 px both move one bar");
-        check(std::abs(combined - split) < 1e-6f, "and leave the same remainder behind");
-        float leftover = 0.0f;
-        check(Audio::ArsenalGridScroll::wheelBars(leftover, 25.0f, barPx) == 0, "under a bar: nothing moves");
-        check(Audio::ArsenalGridScroll::wheelBars(leftover, 25.0f, barPx) == 1, "the remainder completes the bar");
-        check(std::abs(leftover - 10.0f) < 1e-6f, "past the bar stays in the accumulator");
-        float flick = 0.0f;
-        check(Audio::ArsenalGridScroll::wheelBars(flick, 120.0f, barPx) == 3, "120 px in one event is three bars");
-        check(std::abs(flick) < 1e-6f, "a whole-bar flick leaves nothing over");
-        float back = 0.0f;
-        check(Audio::ArsenalGridScroll::wheelBars(back, -40.0f, barPx) == -1, "reversing moves back a bar");
+        using namespace Audio::ArsenalGridScroll;
+        const Thumb start = thumbFor(600.0f, 0.0f, 600.0f), end = thumbFor(600.0f, 600.0f, 600.0f);
+        check(start.width == 300.0f && start.x == 0.0f, "half the loop on screen: half the lane, at its left");
+        check(end.x + end.width == 600.0f, "scrolled to the end: the thumb touches the right");
+        check(thumbFor(600.0f, 0.0f, 60000.0f).width == 36.0f, "a very long loop still has a thumb to grab");
+        check(std::abs(offsetFor(thumbFor(600.0f, 210.0f, 600.0f).x, 600.0f, 600.0f) - 210.0f) < 0.01f, "place and offset agree both ways");
+        check(offsetFor(-50.0f, 600.0f, 600.0f) == 0.0f && offsetFor(9999.0f, 600.0f, 600.0f) == 600.0f, "pulled past an end: the end");
+        check(offsetFor(10.0f, 600.0f, 0.0f) == 0.0f, "nothing to scroll: no offset");
+    }
+
+    std::cout << "[10] the zoom: what a pattern opens with, plus and minus, and the words\n";
+    {
+        using namespace Audio::ArsenalGridScroll;
+        const Loop eight{660.0f, 128, 4, 2.0f}, four{660.0f, 64, 4, 2.0f}, one{660.0f, 16, 4, 2.0f}, six{660.0f, 96, 4, 2.0f};
+        check(stepWidthFor(eight, 8.0f) < 5.0f, "(why) eight bars in full are under 5 px a pad on a laptop");
+        check(openingBars(eight) == 4.0f && stepWidthFor(eight, 4.0f) >= kPressablePad, "eight bars open at four, wide enough to press");
+        check(openingBars(four) == 4.0f && openingBars(one) == 1.0f, "a pattern that already fits opens whole");
+        check(overflowFor(eight, stepWidthFor(eight, 8.0f)) == 0.0f, "all of it on screen: nothing to scroll");
+        check(std::abs(overflowFor(eight, stepWidthFor(eight, 4.0f)) - 660.0f) < 0.5f, "half of it on screen: the other half to scroll");
+        check(nextBars(eight, 4.0f, true) == 2.0f && nextBars(eight, 1.0f, true) == 1.0f, "plus: closer, and stops at one bar");
+        check(nextBars(eight, 4.0f, false) == 8.0f && nextBars(eight, 8.0f, false) == 8.0f, "minus: more bars, and stops at the whole pattern");
+        check(nextBars(eight, 3.3f, true) == 2.0f && nextBars(eight, 3.3f, false) == 4.0f, "from between two sizes: the nearest that way");
+        check(nextBars(six, 4.0f, false) == 6.0f && nextBars(six, 6.0f, true) == 4.0f, "six bars: 4, then all 6");
+        check(zoomText(eight, 4.0f) == "4 of 8 bars" && zoomText(eight, 3.3f) == "3.3 of 8 bars", "the words count the bars");
+        check(zoomText(eight, 8.0f) == "All 8 bars" && zoomText(one, 1.0f) == "1 bar", "all of them, and one");
+        check(!canZoom(one) && canZoom(four), "one bar has nothing to zoom");
+        float at = 8.0f;
+        int frames = 0;
+        bool closer = true;
+        for (float last = at; at != 4.0f && frames < 200; ++frames, last = at) {
+            at = glideBars(at, 4.0f, 1.0 / 60.0);
+            closer = closer && at < last && at >= 4.0f;
+        }
+        check(closer && frames > 5 && frames < 40, "the zoom glides there and stops");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

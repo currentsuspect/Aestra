@@ -1,4 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "AuditionQueuePage.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "AuditionFit.h"
@@ -81,13 +83,14 @@ void AuditionQueuePage::onRender(NUIRenderer& r) {
     const NUIRect b = getBounds();
     const Layout l = layout();
     r.fillRect(b, theme.getColor("backgroundPrimary"));
+    if (Skin::dark()) Depth::panel(r, {b.x + 2.0f, b.y + 4.0f, b.width - 5.0f, b.height - 8.0f}, 8.0f);
     const auto& queue = m_engine->getQueue();
     const auto current = m_engine->getCurrentItem();
 
     r.drawText("Queue", {l.header.x, l.header.y}, 20.0f, text);
     if (!queue.empty()) {
         r.drawText(std::to_string(queue.size()) + (queue.size() == 1 ? " track" : " tracks"), {l.header.x + 70.0f, l.header.y + 6.0f}, 11.5f, muted);
-        r.fillRect(l.clear, m_hoverClear ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
+        Depth::button(r, l.clear, m_hoverClear, theme.getColor(m_hoverClear ? "surfaceRaised" : "surfaceTertiary"));
         const float cw = r.measureText("Clear", 11.0f).width;
         r.drawText("Clear", {l.clear.x + (l.clear.width - cw) * 0.5f, std::round(r.calculateTextY(l.clear, 11.0f))}, 11.0f, text);
     }
@@ -114,8 +117,10 @@ void AuditionQueuePage::onRender(NUIRenderer& r) {
                 r.fillRect({row.x + 42.0f + static_cast<float>(k) * 5.0f, row.y + 26.0f - h * 0.5f, 3.0f, h}, NUIColor::white());
             }
         }
-        r.drawText(fitText(r, titleOf(item), 13.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, row.y + 11.0f}, 13.0f, playing ? theme.getColor("accentText") : text);
         const std::string sub = item.isReference ? "Reference" : item.isFromTimeline ? "From the timeline" : (item.artist.empty() || item.artist == "Unknown Artist" ? "" : item.artist);
+        // With nothing under it, the name stands in the middle of the row.
+        const float titleY = sub.empty() && Skin::dark() ? r.calculateTextY(row, 13.0f) : row.y + 11.0f;
+        r.drawText(fitText(r, titleOf(item), 13.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, titleY}, 13.0f, playing ? theme.getColor("accentText") : text);
         r.drawText(fitText(r, sub, 11.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, row.y + 29.0f}, 11.0f, muted);
         const std::string dur = mmss(item.durationSeconds);
         const float dw = r.measureText(dur, 11.0f).width;

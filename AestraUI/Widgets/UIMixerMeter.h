@@ -63,6 +63,8 @@ public:
     void setClipLatch(bool clipL, bool clipR);
 
     /// Render meters in a muted/monochrome style (levels still update).
+    /// The track's colour, for the zone below amber. Only the new look draws it (NUISkin.h).
+    void setTint(const NUIColor& tint) { m_tint = tint; m_tinted = true; repaint(); }
     void setDimmed(bool dimmed);
 
     /**
@@ -138,6 +140,8 @@ private:
     bool m_masterMode{false};
 
     // Cached theme colors (avoid per-frame lookups)
+    NUIColor m_tint;
+    bool m_tinted = false;
     NUIColor m_colorGreen;
     NUIColor m_colorYellow;
     NUIColor m_colorRed;

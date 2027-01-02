@@ -91,7 +91,12 @@ void UIMixerFooter::onRender(NUIRenderer& renderer) {
     }
 
     const float peakW = renderer.measureText(m_peakText, kFont).width;
-    if (m_clipped) {
+    if (m_clipped && Skin::dark()) { // a readout like the gain beside it: the number is what turns red
+        const float left = gainPill.right() + 3.0f, w = std::min(b.right() - left, peakW + 12.0f);
+        const NUIRect well{std::round(b.right() - w), gainPill.y, std::round(w), gainPill.height};
+        Depth::bed(renderer, well, buttonRadius(well.height), Depth::Cut::Shallow);
+        renderer.drawTextCentered(m_peakText, well, kFont, m_clip);
+    } else if (m_clipped) {
         const NUIRect block{b.right() - peakW - 8.0f, b.y + 2.0f, peakW + 6.0f, b.height - 4.0f};
         renderer.fillRoundedRect(block, 2.0f, m_clip);
         renderer.drawText(m_peakText, {block.x + 3.0f, SlotText::slotTextY(renderer, block, kFont)}, kFont, m_clipInk);

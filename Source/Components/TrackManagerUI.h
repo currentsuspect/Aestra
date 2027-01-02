@@ -217,6 +217,8 @@ public:
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
     // View Toggle Callbacks (v3.1)
+    /// The insert button in a track's header: open @p slot, add one (-1), or show the channel in the mixer (-2).
+    std::function<void(uint32_t channelId, int slot)> onTrackInsertPressed;
     void setOnToggleMixer(std::function<void()> cb) { m_onToggleMixer = cb; }
     void setOnTogglePianoRoll(std::function<void()> cb) { m_onTogglePianoRoll = cb; }
     void setOnToggleSequencer(std::function<void()> cb) { m_onToggleSequencer = cb; }
@@ -225,6 +227,8 @@ public:
     void setOnOpenPatternInPianoRoll(std::function<void(PatternID, double)> cb) {
         m_onOpenPatternInPianoRoll = std::move(cb);
     }
+    /// A double-click on empty grid with Select: make a pattern on this lane, at this beat, this many beats long.
+    void setOnNewPattern(std::function<void(PlaylistLaneID, double, double)> cb) { m_onNewPattern = std::move(cb); }
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
@@ -324,6 +328,8 @@ public:
     /// Delete every selected track the same way, as one undo step with one question. False when none is selected.
     bool deleteSelectedTracks();
     /// One lane for each selected track, top to bottom (a track with several lanes counts once).
+    /// The palette at the foot of a track's menu; on one of several selected tracks it colours them all.
+    void addTrackColors(AestraUI::NUIContextMenu& menu, PlaylistLaneID laneId);
     std::vector<PlaylistLaneID> selectedTrackRows() const;
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
     void beginTrackRename(TrackUIComponent* row);
@@ -516,6 +522,7 @@ public:
     /// whole song's, and striped (owner, 29 Dec 2026).
     bool isGridHighlight() const { return m_hasRulerSelection && !m_highlightLanes.empty(); }
     const std::vector<PlaylistLaneID>& highlightedLanes() const { return m_highlightLanes; }
+    double highlightStartBeat() const { return std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat); }
     /// Draw deletes a clip on a right click, as in FL Studio. With every other tool a right click opens the clip's menu.
     bool rightClickDeletes() const { return m_currentTool == PlaylistTool::Paint; }
     /// Rows about the highlight, for the menu of a clip that was right-clicked inside it.
@@ -579,6 +586,8 @@ public:
     void expandTrack(uint64_t trackId) { m_collapsedTrackIds.erase(trackId); }
     /** Expand the lane's owning track, rebuild rows, and scroll it into view. */
     void revealLane(PlaylistLaneID laneId);
+    /** Split by sound and Split one sound out, for a pattern with two sounds or more. */
+    void addSplitBySoundItems(AestraUI::NUIContextMenu& menu, PatternID pattern);
     /// Opens the lane for @p target under its track and brings that row into view.
     void revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target);
     void scrollRowIntoView(size_t row);
@@ -639,6 +648,7 @@ private:
     int m_resizingRow = -1;      ///< the row whose bottom edge is being dragged
     float m_resizeStartY = 0.0f; ///< pointer y and row height when the drag began
     float m_resizeStartH = 0.0f;
+    float m_headerDragX = -1.0f; ///< while the header column's edge is dragged: pointer x minus the width
     float m_scrollOffset{0.0f};
     float m_targetScrollOffset{0.0f};
     std::unordered_set<uint64_t> m_collapsedTrackIds;
@@ -904,6 +914,15 @@ private:
     // selection application on finalize.
     ::Aestra::Components::TimelineMarqueeDrag m_marquee;
     AestraUI::InlineRename m_trackRename; ///< the track-name field while a rename is open
+    AestraUI::DoubleClickTimer m_gridDoubleClick; ///< empty grid with Select: a new pattern
+    /// What was lit when the first of two clicks let go of it: the second one makes a pattern that size.
+    struct LitGrid {
+        double from, to;
+        std::vector<PlaylistLaneID> lanes;
+    };
+    std::optional<LitGrid> m_litBeforeClick;
+    std::function<void(PlaylistLaneID, double, double)> m_onNewPattern;
+    bool newPatternOnDoubleClick(const AestraUI::NUIMouseEvent& event);
     AestraUI::DoubleClickTimer m_headerDoubleClick; ///< a header name (rename) or a header's bottom edge (reset height)
     /// Set by the command history (rename, undo, redo); onUpdate then re-reads every row's name. Shared so the
     /// history's listener stays safe if this view goes first.
@@ -1188,6 +1207,10 @@ private:
     // row and select it, so clicks between rows are not silently swallowed.
     bool handleTrackSeamSelect(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     void renderMinimapResizeCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);
+    /// The new look: the edge between the headers and the grid is under @p windowPos, or is being dragged.
+    bool onHeaderEdge(const ::AestraUI::NUIPoint& windowPos) const;
+    /// Drags that edge; a double-click goes back to the narrow header.
+    bool handleHeaderEdgeMouse(const ::AestraUI::NUIMouseEvent& event, bool doubleClick);
     /// The row whose header bottom edge is under @p windowPos (within a few px), or -1.
     int trackResizeEdgeAt(const ::AestraUI::NUIPoint& windowPos) const;
     /// A press on a header's bottom edge starts a resize (double-click resets it); the drag and release follow.

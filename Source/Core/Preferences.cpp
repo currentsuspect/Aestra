@@ -113,6 +113,7 @@ void Preferences::load() {
     if (!std::filesystem::exists(prefPath)) {
         Log::info("[Preferences] No preferences file found, creating defaults");
         createDefaults();
+        skin = "tactile"; // a new copy starts in Neo-tactile; an updated one has a file, and keeps Classic until it picks (owner, 2 Jan 2027)
         save();
         return;
     }
@@ -215,6 +216,7 @@ void Preferences::createDefaults() {
     snapToGrid = true;
     gridSize = 0.25f;
     theme = "monolith-dark";
+    skin = "classic";
     timelineTool = "select";
     autoSaveEnabled = true;
     autoSaveIntervalSeconds = 30;
@@ -253,6 +255,8 @@ JSON Preferences::toJson() const {
     // UI
     JSON ui = JSON::object();
     ui.set("theme", JSON(theme));
+    ui.set("skin", JSON(skin));
+    ui.set("trackHeaderWidth", JSON(static_cast<double>(trackHeaderWidth)));
     ui.set("timelineTool", JSON(timelineTool));
     ui.set("showGrid", JSON(showGrid));
     ui.set("snapToGrid", JSON(snapToGrid));
@@ -305,6 +309,12 @@ void Preferences::fromJson(const JSON& json) {
     // UI
     if (json.has("ui") && json["ui"].isObject()) {
         const JSON& ui = json["ui"];
+        if (ui.has("skin") && ui["skin"].isString()) {
+            skin = ui["skin"].asString();
+        }
+        if (ui.has("trackHeaderWidth") && ui["trackHeaderWidth"].isNumber()) {
+            trackHeaderWidth = static_cast<float>(ui["trackHeaderWidth"].asNumber());
+        }
         if (ui.has("theme") && ui["theme"].isString()) {
             theme = ui["theme"].asString();
         }

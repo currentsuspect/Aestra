@@ -1,5 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIPluginPalettePanel.h"
+#include "../Core/NUISkin.h"
+#include "../Graphics/NUIDepth.h"
 #include "../Graphics/ButtonShape.h"
 
 #include "Helpers/TextFit.h"
@@ -70,6 +72,7 @@ void UIPluginPalettePanel::cacheThemeColors() {
     m_selEdge = theme.getColor("selectionEdge");
     m_row = theme.getColor("surfaceTertiary");
     m_raised = theme.getColor("surfaceRaised");
+    if (Skin::dark()) m_bg = m_well; // it floats, so it is a panel, not the ground
 }
 
 void UIPluginPalettePanel::open(std::vector<Aestra::Components::MixerPluginEntry> catalog, const std::string& query,
@@ -374,7 +377,8 @@ void UIPluginPalettePanel::renderPopupOverlay(NUIRenderer& renderer) {
         layoutBox();
     }
     renderer.fillRect(getBounds(), m_scrim);
-    renderer.fillRoundedRect(m_box, RADIUS, m_bg);
+    if (Skin::dark()) Depth::floatingCard(renderer, m_box, RADIUS, m_bg, 2.0f);
+    else renderer.fillRoundedRect(m_box, RADIUS, m_bg);
     layoutChips(renderer);
 
     // Top bar: what this is, how much there is, the search, the way out.
@@ -389,8 +393,12 @@ void UIPluginPalettePanel::renderPopupOverlay(NUIRenderer& renderer) {
                       m_scan.scanning ? m_accent : m_muted);
     const NUIRect field = m_searchInput->getBounds();
     const NUIRect fieldWell{field.x - 28.0f, field.y, field.width + 32.0f, field.height};
-    renderer.fillRoundedRect(fieldWell, 8.0f, m_well);
-    renderer.strokeRoundedRect(fieldWell, 8.0f, 1.0f, m_divider);
+    if (Skin::dark()) {
+        Depth::bed(renderer, fieldWell, 8.0f);
+    } else {
+        renderer.fillRoundedRect(fieldWell, 8.0f, m_well);
+        renderer.strokeRoundedRect(fieldWell, 8.0f, 1.0f, m_divider);
+    }
     PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {fieldWell.x + 10.0f, fieldWell.y + 9.0f, 14.0f, 14.0f},
                       m_muted);
     renderChildren(renderer);
@@ -412,6 +420,12 @@ NUIRect UIPluginPalettePanel::popupOverlayBounds() const {
 
 void UIPluginPalettePanel::renderChips(NUIRenderer& renderer) {
     for (const auto& c : m_chips) {
+        if (Skin::dark()) { // the chosen filter is a key, the others lie in their wells
+            if (c.on) Depth::key(renderer, c.rect, buttonRadius(CHIP_H));
+            else Depth::bed(renderer, c.rect, buttonRadius(CHIP_H));
+            renderer.drawTextCentered(c.label, c.rect, 12.0f, c.on ? m_text : m_text2);
+            continue;
+        }
         if (c.on) {
             PaletteDraw::chip(renderer, c.rect, c.label, 12.0f, m_accent, m_accentInk, CHIP_H * 0.5f);
             continue;
@@ -435,11 +449,16 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
             continue;
         const auto& f = m_families[static_cast<size_t>(m_visible[static_cast<size_t>(i)])];
         const bool hot = i == m_selected || i == m_hovered;
-        if (hot)
+        if (Skin::dark()) {
+            const NUIRect plate{row.x, row.y + 1.0f, row.width, row.height - 2.0f};
+            if (i == m_selected) Depth::key(renderer, plate, 7.0f);
+            else if (hot) renderer.fillRoundedRect(plate, 7.0f, m_row);
+        } else if (hot) {
             renderer.fillRoundedRect(row, 6.0f, i == m_selected ? m_raised : m_row);
+        }
         const float midY = row.y + row.height * 0.5f;
         PaletteDraw::icon(renderer, pluginKindIconSvg(f.kind), {row.x + 10.0f, midY - 8.0f, 16.0f, 16.0f},
-                          NUIColor::fromHex(pluginKindHue(f.kind)));
+                          Skin::dark() ? (hot ? m_text : m_text2) : NUIColor::fromHex(pluginKindHue(f.kind)));
         float right = row.right() - 10.0f;
         if (!f.maker.empty()) {
             const std::string maker = fit(renderer, f.maker, 120.0f, 11.5f);
@@ -491,15 +510,17 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     float y = m_detail.y + 18.0f;
     if (!f) {
         const NUIRect tile{x, y, w, 84.0f};
-        renderer.fillRoundedRect(tile, 8.0f, m_well);
+        if (Skin::dark()) Depth::bed(renderer, tile, 8.0f);
+        else renderer.fillRoundedRect(tile, 8.0f, m_well);
         PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {tile.x + w * 0.5f - 14.0f, tile.y + 28.0f, 28.0f, 28.0f},
                           m_muted);
         renderer.drawText("Pick a plugin to see its variants.", {x, tile.bottom() + 14.0f}, 12.5f, m_muted);
         return;
     }
-    const NUIColor hue = NUIColor::fromHex(pluginKindHue(f->kind));
+    const NUIColor hue = Skin::dark() ? m_text : NUIColor::fromHex(pluginKindHue(f->kind)); // colour is the music's in the new look
     const NUIRect tile{x, y, w, 84.0f};
-    renderer.fillRoundedRect(tile, 8.0f, hue.withAlpha(0.10f));
+    if (Skin::dark()) Depth::bed(renderer, tile, 8.0f);
+    else renderer.fillRoundedRect(tile, 8.0f, hue.withAlpha(0.10f));
     PaletteDraw::icon(renderer, pluginKindIconSvg(f->kind), {tile.x + w * 0.5f - 18.0f, tile.y + 24.0f, 36.0f, 36.0f},
                       hue);
     y = tile.bottom() + 16.0f;
@@ -511,7 +532,7 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     y += 28.0f;
 
     if (f->variants.size() > 1) {
-        renderer.drawText("VARIANT", {x, y}, 10.5f, m_muted);
+        renderer.drawText(Skin::label("VARIANT"), {x, y}, 10.5f, m_muted);
         y += 18.0f;
         float vx = x;
         for (const auto& v : f->variants) {
@@ -522,8 +543,10 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
             }
             const NUIRect r{vx, y, bw, 24.0f};
             const bool on = v.label == m_variant;
-            renderer.fillRoundedRect(r, 6.0f, m_row);
-            if (on)
+            if (Skin::dark() && on) Depth::key(renderer, r, 6.0f);
+            else if (Skin::dark()) Depth::bed(renderer, r, 6.0f);
+            else renderer.fillRoundedRect(r, 6.0f, m_row);
+            if (on && !Skin::dark())
                 renderer.strokeRoundedRect(r, 6.0f, 1.0f, m_accent);
             renderer.drawTextCentered(v.label, r, 12.0f, on ? m_text : m_text2);
             m_variantButtons.emplace_back(r, v.label);
@@ -545,12 +568,14 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     const float by2 = m_detail.bottom() - 18.0f - 34.0f;
     m_favoriteButton = {x + w - 34.0f, by2, 34.0f, 34.0f};
     m_insertButton = {x, by2, w - 42.0f, 34.0f};
-    renderer.fillRoundedRect(m_insertButton, buttonRadius(m_insertButton.height), m_accent);
+    if (Skin::dark()) Depth::lightKey(renderer, m_insertButton, buttonRadius(m_insertButton.height));
+    else renderer.fillRoundedRect(m_insertButton, buttonRadius(m_insertButton.height), m_accent);
     const std::string label = m_target.label.empty() ? "Insert" : m_target.label;
     renderer.drawTextCentered(fit(renderer, label, m_insertButton.width - 16.0f, 13.0f), m_insertButton, 13.0f,
                               m_accentInk);
     const bool fav = Aestra::Components::isFavoriteFamily(*f, m_picks);
-    renderer.fillRoundedRect(m_favoriteButton, buttonRadius(m_favoriteButton.height), m_raised);
+    if (Skin::dark()) Depth::key(renderer, m_favoriteButton, buttonRadius(m_favoriteButton.height));
+    else renderer.fillRoundedRect(m_favoriteButton, buttonRadius(m_favoriteButton.height), m_raised);
     PaletteDraw::icon(renderer, fav ? Glyphs::kHeart : Glyphs::kHeartLine,
                       {m_favoriteButton.x + 10.0f, m_favoriteButton.y + 10.0f, 14.0f, 14.0f}, fav ? m_text : m_muted);
 }

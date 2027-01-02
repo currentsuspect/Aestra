@@ -13,6 +13,7 @@ struct TimelineGridStyle {
     float beatLineAlpha = 0.05f;
     float subdivisionLineAlpha = 0.026f;
     float zebraAlpha = 0.016f;
+    float fourBarBoost = 1.0f; ///< bars 5, 9, 13 … stand out by this much (the new look)
 };
 
 inline float timelineGridLevelFade(float spacingPixels) {
@@ -176,7 +177,7 @@ inline void renderTimelineGrid(NUIRenderer& renderer,
                 }
             }
             const float levelSpacing = pixelsPerBar * static_cast<float>(1u << level);
-            const float alpha = barAlpha(levelSpacing);
+            const float alpha = barAlpha(levelSpacing) * (level >= 2 ? style.fourBarBoost : 1.0f);
             if (alpha > 0.001f) drawGridLine(barX, alpha);
         }
 

@@ -1,5 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UpdatesSettingsPage.h"
+#include "../AestraUI/Core/NUISkin.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 
 #include "../App/UpdateNotifier.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -104,8 +106,11 @@ void UpdatesSettingsPage::syncFromSettings() {
     if (!m_notifier) return;
     const UpdateSettings s = m_notifier->settings();
     m_early = s.channel == "early";
-    m_stableButton->setStyle(m_early ? AestraUI::NUIButton::Style::Secondary : AestraUI::NUIButton::Style::Primary);
-    m_earlyButton->setStyle(m_early ? AestraUI::NUIButton::Style::Primary : AestraUI::NUIButton::Style::Secondary);
+    // The new look shows a choice as a raised key in a shared well (drawn in onRender), as every other switch does.
+    using Style = AestraUI::NUIButton::Style;
+    const Style chosen = AestraUI::Skin::dark() ? Style::Secondary : Style::Primary, other = AestraUI::Skin::dark() ? Style::Text : Style::Secondary;
+    m_stableButton->setStyle(m_early ? other : chosen);
+    m_earlyButton->setStyle(m_early ? chosen : other);
     m_keyInput->setVisible(m_early);
     if (m_keyInput->getText() != s.founderKey && !m_keyInput->isFocused()) m_keyInput->setText(s.founderKey);
     m_autoToggle->setOn(s.autoCheck);
@@ -359,6 +364,10 @@ void UpdatesSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
                               textSecondary);
     }
 
+    if (AestraUI::Skin::dark() && m_stableButton->isVisible()) {
+        const auto& a = m_stableButton->getBounds();
+        AestraUI::Depth::bed(renderer, {a.x - 3.0f, a.y - 3.0f, m_earlyButton->getBounds().right() - a.x + 6.0f, a.height + 6.0f}, 9.0f, AestraUI::Depth::Cut::Shallow);
+    }
     renderChildren(renderer);
     renderer.clearClipRect();
 }

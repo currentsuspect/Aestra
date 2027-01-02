@@ -182,13 +182,13 @@ void BPMDisplay::closeBPMEditor() {
 AestraUI::NUIRect BPMDisplay::getUpArrowBounds() const {
     const AestraUI::NUIRect bounds = getBounds();
     const float half = bounds.height * 0.5f;
-    return AestraUI::NUIRect(bounds.right() - kArrowColumnWidth, bounds.y, kArrowColumnWidth, half - 1.0f);
+    return AestraUI::NUIRect(bounds.right() - arrowColumnWidth(), bounds.y, arrowColumnWidth(), half - 1.0f);
 }
 
 AestraUI::NUIRect BPMDisplay::getDownArrowBounds() const {
     const AestraUI::NUIRect bounds = getBounds();
     const float half = bounds.height * 0.5f;
-    return AestraUI::NUIRect(bounds.right() - kArrowColumnWidth, bounds.y + half + 1.0f, kArrowColumnWidth,
+    return AestraUI::NUIRect(bounds.right() - arrowColumnWidth(), bounds.y + half + 1.0f, arrowColumnWidth(),
                              half - 1.0f);
 }
 
@@ -245,23 +245,26 @@ void BPMDisplay::onRender(AestraUI::NUIRenderer& renderer) {
         AestraUI::NUIColor bpmColor =
             m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textPrimary");
         const float valueY = Aestra::TransportModule::readingTop(renderer, bounds, kValueSize);
-        renderer.drawText(value, {bounds.x, valueY}, kValueSize, bpmColor);
+        renderer.drawText(value, {bounds.x + (AestraUI::Skin::dark() ? 6.0f : 0.0f), valueY}, kValueSize, bpmColor);
         const float valueW = renderer.measureText(value, kValueSize).width;
         const AestraUI::NUIRect unitRect(bounds.x + valueW + 4.0f, bounds.y + 3.0f, 30.0f, bounds.height);
         // The suffix is dropped rather than drawn into the arrow column.
-        const float arrowLeft = bounds.right() - kArrowColumnWidth;
-        if (unitRect.x + renderer.measureText("BPM", kUnitSize).width <= arrowLeft - 2.0f) {
+        const float arrowLeft = bounds.right() - arrowColumnWidth();
+        if (!AestraUI::Skin::dark() && unitRect.x + renderer.measureText("BPM", kUnitSize).width <= arrowLeft - 2.0f) {
             renderer.drawText("BPM", {unitRect.x, renderer.calculateTextY(unitRect, kUnitSize)}, kUnitSize,
                               themeManager.getColor("textMuted"));
         }
 
         const auto chevron = [&](const AestraUI::NUIRect& r, bool up, bool hot) {
             const float cx = r.x + r.width * 0.5f;
-            const float cy = r.y + r.height * 0.5f;
+            const bool well = AestraUI::Skin::dark();
+            // In a well the pair sits together around the middle; each still answers over its whole half.
+            const float cy = well ? bounds.y + bounds.height * 0.5f + (up ? -5.5f : 6.5f) : r.y + r.height * 0.5f;
+            const float half = well ? 3.0f : 3.5f;
             const float dy = up ? 1.5f : -1.5f;
             const AestraUI::NUIColor ink =
                 hot ? themeManager.getColor("textPrimary") : themeManager.getColor("textMuted");
-            const AestraUI::NUIPoint pts[3] = {{cx - 3.5f, cy + dy}, {cx, cy - dy}, {cx + 3.5f, cy + dy}};
+            const AestraUI::NUIPoint pts[3] = {{cx - half, cy + dy}, {cx, cy - dy}, {cx + half, cy + dy}};
             renderer.drawPolyline(pts, 3, 1.4f, ink);
         };
         chevron(getUpArrowBounds(), true, m_upArrowHovered || m_upArrowPressed);
@@ -446,7 +449,8 @@ void TimerDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIColor ink = themeManager.getColor("textPrimary");
     const AestraUI::NUIColor separatorInk = themeManager.getColor("textDisabled");
     const float y = renderer.calculateTextY(bounds, kPrimarySize);
-    float x = bounds.x;
+    const bool well = AestraUI::Skin::dark(); // in a well the reading keeps off its edge
+    float x = bounds.x + (well ? 8.0f : 0.0f);
     // Separators are drawn a step dimmer so the numbers read as numbers.
     std::string run;
     const auto flush = [&]() {
@@ -469,7 +473,8 @@ void TimerDisplay::onRender(AestraUI::NUIRenderer& renderer) {
 
     const AestraUI::NUIRect secondaryRect(x + 9.0f, bounds.y + 3.0f, bounds.right() - x - 9.0f, bounds.height);
     if (renderer.measureText(secondary, kSecondarySize).width <= secondaryRect.width) {
-        renderer.drawText(secondary, {secondaryRect.x, renderer.calculateTextY(secondaryRect, kSecondarySize)},
+        const float sx = well ? bounds.right() - 10.0f - renderer.measureText(secondary, kSecondarySize).width : secondaryRect.x;
+        renderer.drawText(secondary, {sx, well ? Aestra::TransportModule::smallTop(renderer, bounds, kSecondarySize) : renderer.calculateTextY(secondaryRect, kSecondarySize)},
                           kSecondarySize, themeManager.getColor("textSecondary"));
     }
 }
@@ -539,10 +544,11 @@ std::string TimeSignatureDisplay::getDisplayText() const {
 void TimeSignatureDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     AestraUI::NUIRect bounds = getBounds();
     auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-    AestraUI::NUIColor textColor = m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textSecondary");
+    AestraUI::NUIColor textColor = m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor(AestraUI::Skin::dark() ? "textPrimary" : "textSecondary");
     std::string text = getDisplayText();
     constexpr float kMeterSize = 13.0f;
-    renderer.drawText(text, {bounds.x, Aestra::TransportModule::readingTop(renderer, bounds, kMeterSize)}, kMeterSize,
+    const float inset = AestraUI::Skin::dark() ? (bounds.width - 2.0f - renderer.measureText(text, kMeterSize).width) * 0.5f : 0.0f;
+    renderer.drawText(text, {bounds.x + inset, Aestra::TransportModule::smallTop(renderer, bounds, kMeterSize)}, kMeterSize,
                       textColor);
 }
 
@@ -623,6 +629,9 @@ void TransportInfoContainer::onRender(AestraUI::NUIRenderer& renderer) {
     TM::drawLabel(renderer, "POSITION", bounds.x + TM::kPadX, bounds.y);
     TM::drawDivider(renderer, bounds.x + kPositionModuleWidth, bounds.y, bounds.height);
     TM::drawLabel(renderer, "TEMPO", bounds.x + kPositionModuleWidth + TM::kPadX, bounds.y);
+    if (m_timerDisplay) TM::drawReadingWell(renderer, m_timerDisplay->getBounds().x - 2.0f, m_timerDisplay->getBounds().width + 6.0f, bounds.y);
+    if (m_bpmDisplay) TM::drawReadingWell(renderer, m_bpmDisplay->getBounds().x - 2.0f, m_bpmDisplay->getBounds().width + 2.0f, bounds.y);
+    if (m_timeSignatureDisplay) TM::drawReadingWell(renderer, m_timeSignatureDisplay->getBounds().x - 1.0f, m_timeSignatureDisplay->getBounds().width, bounds.y);
     renderChildren(renderer);
 }
 

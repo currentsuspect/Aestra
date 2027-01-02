@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../Core/NUISkin.h"
 #include "NUIPianoRollWidgets.h"
 #include "PianoRollLook.h"
 #include "NUIRenderer.h"
@@ -94,7 +95,7 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
     
     // FD-63: one band of the editor's frame, not a box inside it. The bed, a rule under it, the notes in the unit's
     // colour; outside the visible window is dimmed and the window is a flat outline, like the rest of the board.
-    renderer.fillRect(b, theme.getColor("backgroundPrimary"));
+    renderer.fillRect(b, theme.getColor(Skin::dark() ? "timelineBed" : "backgroundPrimary")); // a screen in the new look
     renderer.drawLine(NUIPoint(b.x, b.bottom() - 0.5f), NUIPoint(b.right(), b.bottom() - 0.5f), 1.0f, theme.getColor("border"));
 
     float x1 = b.x + beatToX(startBeat_);
@@ -123,10 +124,10 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
     }
     // Outside the window fades toward the background, so the window reads as the part you are looking at. A fade,
     // not a black wash: black turned the strip into a grey slab on light themes (polish pass).
-    const auto dim = theme.getColor("backgroundPrimary").withAlpha(0.62f);
+    const auto dim = theme.getColor(Skin::dark() ? "timelineBed" : "backgroundPrimary").withAlpha(0.62f);
     if (viewRect.x > b.x) renderer.fillRect(NUIRect(b.x, b.y, viewRect.x - b.x, b.height - 1.0f), dim);
     if (viewRect.right() < b.right()) renderer.fillRect(NUIRect(viewRect.right(), b.y, b.right() - viewRect.right(), b.height - 1.0f), dim);
-    renderer.strokeRoundedRect(viewRect, 3.0f, 1.0f, viewOutline);
+    renderer.strokeRoundedRect(viewRect, Skin::dark() ? 5.0f : 3.0f, 1.0f, viewOutline);
     renderer.clearClipRect();
 
     // The grid's playhead: 1 px in the text colour.

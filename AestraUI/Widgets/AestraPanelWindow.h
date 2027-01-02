@@ -4,6 +4,7 @@
 #include "NUIComponent.h"
 #include "NUITypes.h"
 
+#include <optional>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -128,6 +129,8 @@ public:
     bool hasTwoRowHeader() const { return m_twoRowHeader; }
     /// Where the plugin sits ("Channel 1 · Insert 1"), drawn after the title in the two-row header.
     void setPanelContext(const std::string& text);
+    /// The colour of the track the plugin sits on (EditorKit::PanelAccent); none keeps the panel neutral.
+    void setPanelAccent(const std::optional<NUIColor>& colour) { m_accent = colour; setDirty(true); }
     /// Height of everything above the content: 32 px, or 64 px with the two-row header.
     float headerHeight() const { return m_twoRowHeader ? 2.0f * TITLE_BAR_H : TITLE_BAR_H; }
     void setOnClose(std::function<void()> callback) { m_onClose = std::move(callback); }
@@ -274,6 +277,7 @@ private:
     bool m_hoverIn = false;
     std::string m_contextText;
     bool m_twoRowHeader = false;
+    std::optional<NUIColor> m_accent;
     std::shared_ptr<PanelTitleAccessory> m_accessory;
     std::shared_ptr<PluginEditRecorder> m_editRecorder; ///< after the accessory: it asks the preset bar before it goes
     std::function<void()> m_onClose;

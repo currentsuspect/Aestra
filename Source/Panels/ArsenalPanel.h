@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ArsenalGridScroll.h"
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
 #include "ArsenalArrivals.h"
@@ -17,7 +18,6 @@
 #include "TrackManager.h"
 #include <chrono>
 #include "../AestraUI/Widgets/UnitRow.h"
-#include "../AestraUI/Widgets/UnitColorPicker.h"
 #include "NUIComponent.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include <optional>
@@ -158,6 +158,8 @@ public:
     void setOnSelectedUnitChanged(std::function<void(UnitID)> cb) { m_onSelectedUnitChanged = std::move(cb); }
 
     /** @brief Fired while the user clicks/drags the progress header to cue the playhead (#831). */
+    /// True when positions are pattern beats before the first Play too (PlaybackContextController::onPatternClock).
+    void setPatternClock(std::function<bool()> on) { m_onPatternClock = std::move(on); }
     void setOnPositionScrubbed(std::function<void(double beat, bool active)> cb) {
         m_onPositionScrubbed = std::move(cb);
     }
@@ -199,8 +201,6 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_addUnitBtn;
     
     // Color picker popup
-    std::shared_ptr<AestraUI::UnitColorPicker> m_colorPicker;
-    UnitID m_colorPickerTargetUnit = 0;
     
     // Drag-drop state
     bool m_isDragging = false;
@@ -216,20 +216,38 @@ private:
     float m_scrollY = 0.0f;
     float m_targetScrollY = 0.0f;
     float m_gridScrollX = 0.0f; // Shared horizontal step-grid scroll (header + all rows)
+    float m_gridScrollTarget = 0.0f; ///< where the offset is gliding to
+    float m_gridBarGrab = -1.0f;     ///< the scroll bar is held this far into its thumb; under 0, not held
+    int m_gridBarEnd = 0;            ///< which part is held: -1 its left end, 1 its right end (both zoom), 0 its middle
+    float m_gridBarFromX = 0.0f, m_gridBarFromWidth = 1.0f, m_gridBarFromBars = 1.0f; ///< where an end was picked up
+    bool m_gridBarHover = false;
     bool m_gridFollowSuspended = false; // User scrolled away while playing; stop chasing them
     // A sample held over open Arsenal floor: the row it would make
     bool m_dragPreviewActive = false;
     std::string m_dragPreviewName;
-    bool m_fitToWidth = true; // Fit whole loop to width vs readable-min + scroll
+    static constexpr float kZoomOpening = 0.0f, kZoomFit = -1.0f;
+    float m_zoomBars = kZoomOpening; ///< the bars the user asked for; opening = a size you can press, fit = all of them
+    float m_shownBars = 0.0f;        ///< on screen now, on its way there; 0 before the first layout
+    float m_zoomAnchorX = 0.0f, m_zoomAnchorBeat = 0.0f; ///< the place in the pattern that stays put while the zoom moves
     int m_stepCount = 16; // Default step count
     void layoutUnits();
     void revealRowsFrom(size_t firstNewRow); // Scroll just far enough that the added row is in the viewport
-    void scrollGridBy(float deltaPx, bool userScroll = true); // Clamp + broadcast the shared grid scroll
+    void scrollGridBy(float deltaPx); ///< from the wheel: moves the target, the grid glides after it
     float computeGridMaxScrollX() const;
-    float gridStepWidth() const; // One step's width in the grid: fit-to-width, or the readable 20 px minimum
-    void snapGridScrollBy(float deltaPx); // Wheel in scroll mode: one bar per notch, landing on bar lines
-    float m_gridWheelAccum = 0.0f;
-    std::chrono::steady_clock::time_point m_lastGridWheel{};
+    ArsenalGridScroll::Loop gridLoop() const;
+    float gridStepWidth() const; // One step's width in the grid at the bars on screen now
+    float zoomTarget() const;
+    void zoomGrid(float bars, float anchorX, bool atOnce = false); ///< @p anchorX: px into the pads that stays put
+    void rememberZoom();
+    bool handleZoom(const AestraUI::NUIMouseEvent& event); ///< its buttons, and Ctrl with the wheel over the pads
+    void layoutZoom(float panelWidth);
+    float gridBarRoom() const; ///< what the bar's lane adds between the ruler and the rows
+    float rackTopY() const { return m_progressHeaderRect.bottom() + 8.0f + gridBarRoom(); } ///< where the first group starts, unscrolled
+    void placeGrid(float offset); ///< now, ruler and rows together
+    void glideGrid(double dt);
+    AestraUI::NUIRect gridBarRect() const;
+    void drawGridBar(AestraUI::NUIRenderer& renderer);
+    bool handleGridBar(const AestraUI::NUIMouseEvent& event);
     void followGridPlayhead(); // Keep the playing bar in view unless the user scrolled away
     
     // Pattern Progress Visualization
@@ -314,7 +332,6 @@ private:
     // Drag-drop callbacks
     void onUnitDragStart(UnitID unitId);
     void onUnitDrop(UnitID unitId, int dropIndex);
-    void showColorPicker(UnitID unitId, AestraUI::NUIPoint position);
     
     
     std::function<void(UnitID)> m_onRequestEditor;
@@ -341,6 +358,7 @@ private:
     std::function<void(UnitID, const std::string&, bool)> m_onLoadIntoUnit;
     std::function<void(UnitID)> m_onSelectedUnitChanged;
     std::function<void(double beat, bool active)> m_onPositionScrubbed;
+    std::function<bool()> m_onPatternClock;
     std::shared_ptr<AestraUI::PianoRollRuler> m_ruler; ///< the bar ruler the piano roll uses (numbers, ticks, playhead marker, scrub)
     std::function<void(float)> m_onPreferredHeightChanged;
     std::function<void()> m_onRequestPlaybackActivation;
@@ -349,13 +367,8 @@ private:
     std::function<void(PatternID)> m_onPlaceInTimeline;
     bool m_dropTargetRegistered = false;
     AestraUI::NUIRect m_addUnitButtonRect{};
-    AestraUI::NUIRect m_fitToggleRect{};
-    AestraUI::NUIRect m_fitModeRect{};
-    int m_fitHover = -1; // 0 = Fit, 1 = Scroll under the pointer: its label lights up, like the title-bar switcher
-    AestraUI::NUISlidingIndicator m_fitIndicator;
-    AestraUI::NUIRect m_scrollModeRect{};
-    float m_scrollIndicatorAlpha = 0.0f;
-    std::chrono::steady_clock::time_point m_lastUserGridScroll{};
+    AestraUI::NUIRect m_zoomRect{}, m_zoomOutRect{}, m_zoomTextRect{}, m_zoomInRect{}, m_zoomFitRect{};
+    int m_zoomHover = -1; ///< 0 minus, 1 plus, 2 Fit
     AestraUI::NUIRect m_commandHeaderRect{};
     AestraUI::NUIRect m_progressHeaderRect{};
     AestraUI::NUIRect m_listViewportRect{}; // Visible area for unit rows (scroll clip + hit-test)

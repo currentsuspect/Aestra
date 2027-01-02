@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerInspector.h"
+#include "DrawnMarks.h"
 #include "MixerMinimal.h"
 #include "SlotText.h"
 #include "NUIWheel.h"
@@ -30,14 +31,16 @@ namespace {
     constexpr float TAB_RADIUS = 12.0f;
     constexpr float SECTION_GAP = 10.0f;
     constexpr float HEADER_H = 30.0f;
-    constexpr float CHANNEL_ROW_H = 22.0f;
+    // The new look's rows are taller on purpose: a reading or an add row is a well you can hit (owner's drawing, 29 Dec 2026).
+    float channelRowH() { return Skin::on() ? 32.0f : 22.0f; }
     // Two rows (trim, width) under the header, with a little air either side.
-    constexpr float CHANNEL_BLOCK_H = CHANNEL_ROW_H * 2.0f + 14.0f;
+    float channelBlockH() { return channelRowH() * 2.0f + 14.0f; }
     constexpr float INSERT_SUMMARY_H = 28.0f;
-    constexpr float ROW_H = 28.0f;
+    float addRowH() { return Skin::on() ? 36.0f : 28.0f; }
+    float addRowGap() { return Skin::on() ? 4.0f : 0.0f; }
     constexpr float INPUT_METER_H = 12.0f;
     constexpr float IO_CARD_RADIUS = 14.0f;
-    constexpr float IO_DROPDOWN_H = 22.0f;
+    float ioDropdownH() { return Skin::on() ? 28.0f : 22.0f; }
     constexpr float SEND_STATUS_CARD_H = 50.0f;
     constexpr float SEND_OUTPUT_CARD_H = 70.0f;
     constexpr float SEND_ROUTE_MAP_H = 116.0f;
@@ -270,7 +273,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     m_addFxRect = m_addSidechainRect = m_linkRect = m_levelHeadRect = NUIRect{};
     m_monitorAutoRect = m_monitorArmedRect = NUIRect{};
 
-    constexpr float kHeadH = 22.0f;
+    const float kHeadH = Skin::on() ? 26.0f : 22.0f;
     constexpr float kSectionGap = 10.0f;
     const bool master = channel && channel->id == 0;
     float y = m_viewportRect.y - m_scrollOffset;
@@ -288,16 +291,16 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     if (!master) {
         m_levelHeadRect = NUIRect{x, y, w, kHeadH};
         y += kHeadH;
-        if (m_trimBar) m_trimBar->setBounds(x, y, w, CHANNEL_ROW_H);
-        if (m_widthBar) m_widthBar->setBounds(x, y + CHANNEL_ROW_H, w, CHANNEL_ROW_H);
-        y += CHANNEL_BLOCK_H;
+        if (m_trimBar) m_trimBar->setBounds(x, y, w, channelRowH());
+        if (m_widthBar) m_widthBar->setBounds(x, y + channelRowH(), w, channelRowH());
+        y += channelBlockH();
     }
 
     // OUTPUT
     m_sectionOffset[2] = y - columnTop + m_scrollOffset;
     m_outputHeadRect = NUIRect{x, y, w, kHeadH};
     y += kHeadH;
-    m_outputRowRect = NUIRect{x, y, w, IO_DROPDOWN_H + 6.0f};
+    m_outputRowRect = NUIRect{x, y, w, ioDropdownH() + 6.0f};
     if (m_mainOutputDropdown && !master) m_mainOutputDropdown->setBounds(m_outputRowRect);
     y += m_outputRowRect.height + 4.0f;
     // "Routing →" is a quiet button at the end of the Output heading.
@@ -323,7 +326,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
                 FedChip chip;
                 chip.rect = NUIRect{cx, cy, chipW, kChipH};
                 chip.name = name;
-                const uint32_t argb = f->trackColorIndex >= 0 ? paletteIndexToARGB(f->trackColorIndex) : 0xFF808080u;
+                const uint32_t argb = f->trackColorIndex >= 0 ? trackPaintARGB(paletteIndexToARGB(f->trackColorIndex)) : 0xFF808080u;
                 chip.color = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
                 m_fedChips.push_back(std::move(chip));
                 cx += chipW + 4.0f;
@@ -381,15 +384,15 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
             }
         }
         // Adding is a quiet row each, as "Add an effect" is.
-        m_addFxRect = NUIRect{x, y, w, ROW_H};
-        y += ROW_H;
-        m_addSidechainRect = NUIRect{x, y, w, ROW_H};
-        y += ROW_H + kSectionGap;
+        m_addFxRect = NUIRect{x, y, w, addRowH()};
+        y += addRowH() + addRowGap();
+        m_addSidechainRect = NUIRect{x, y, w, addRowH()};
+        y += addRowH() + kSectionGap;
 
         // INPUT
         m_inputHeadRect = NUIRect{x, y, w, kHeadH};
         y += kHeadH;
-        m_inputRowRect = NUIRect{x, y, w, IO_DROPDOWN_H + 6.0f};
+        m_inputRowRect = NUIRect{x, y, w, ioDropdownH() + 6.0f};
         if (m_ioInputDropdown) m_ioInputDropdown->setBounds(m_inputRowRect);
         y += m_inputRowRect.height + 6.0f;
         // Monitor: label, then the segment switch.
@@ -449,7 +452,7 @@ void UIMixerInspector::updateHeaderCache(const Aestra::ChannelViewModel* channel
     }
 
     if (channel->id == 0) {
-        m_cachedHeaderTitle = "MASTER";
+        m_cachedHeaderTitle = Skin::label("MASTER");
         m_cachedHeaderSubtitle = "Output";
         return;
     }
@@ -532,7 +535,7 @@ void UIMixerInspector::rebuildInsertRack(const Aestra::ChannelViewModel* channel
 NUIColor UIMixerInspector::destinationColor(uint32_t channelId) const
 {
     const auto* target = m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr;
-    const uint32_t argb = target && target->trackColorIndex >= 0 ? paletteIndexToARGB(target->trackColorIndex) : 0xFF808080u;
+    const uint32_t argb = target && target->trackColorIndex >= 0 ? trackPaintARGB(paletteIndexToARGB(target->trackColorIndex)) : 0xFF808080u;
     return NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
 }
 
@@ -643,7 +646,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     const auto& th = themeManager.getCurrentTheme();
     // Design Spec, "Panels: inspector": a panel resting on the mixer bed, like a strip: flat, rounded, a soft
     // shadow, no outline.
-    renderer.fillRect(b, m_bg);
+    if (!Skin::dark()) renderer.fillRect(b, m_bg); // in the new look the card stands on the window itself
     const NUIRect panel{b.x + 4.0f, b.y + 4.0f, std::max(0.0f, b.width - 8.0f), std::max(0.0f, b.height - 8.0f)};
     Depth::restingPanel(renderer, panel, Depth::Radius::medium, th.mixerStripBg);
 
@@ -669,15 +672,16 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     {
         NUIColor plate = th.surfaceRaised;
         if (channel->trackColorIndex >= 0) {
-            const uint32_t argb = paletteIndexToARGB(channel->trackColorIndex);
-            plate = MixerMinimal::desaturate(
-                NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f),
-                MixerMinimal::kTintDesaturate);
+            const uint32_t argb = trackPaintARGB(paletteIndexToARGB(channel->trackColorIndex));
+            plate = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
+            if (!Skin::dark()) plate = MixerMinimal::desaturate(plate, MixerMinimal::kTintDesaturate); // the new look keeps track colours clean
+            else if (master) plate = NUIColor::lerp(th.backgroundPrimary, th.textPrimary, 0.8f); // bone, as its meter
         }
         // Ink by the plate's own lightness: white on a dark plate, the theme's text on a pale one (a light theme's
         // desaturated lilac master plate made white text vanish; polish pass).
         const float plateLuma = 0.2126f * plate.r + 0.7152f * plate.g + 0.0722f * plate.b;
         const NUIColor ink = channel->trackColorIndex >= 0 && plateLuma < 0.55f ? themeManager.getColor("textOnStatus")
+                               : channel->trackColorIndex >= 0 && Skin::dark() ? NUIColor::fromHex(0x0b0b0a)
                                                                                  : themeManager.getColor("textPrimary");
         std::string dest = "Output";
         if (!master) {
@@ -694,7 +698,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const NUIRect pr{m_headerRect.x, m_headerRect.y + (m_headerRect.height - kPlateH) * 0.5f, plateW, kPlateH};
         renderer.fillRoundedRect(pr, Depth::Radius::button(kPlateH), plate);
         renderer.drawTextCentered(name, pr, kFs, ink);
-        const float ty = pr.y + kPlateH * 0.5f - 11.0f * 0.62f;
+        const float ty = renderer.labelTop(pr.y + kPlateH * 0.5f, 11.0f, pr.y + kPlateH * 0.5f - 11.0f * 0.62f);
         const float tx = pr.right() + 8.0f;
         renderer.drawText("to", {tx, ty}, 11.0f, muted);
         renderer.drawText(fitText(renderer, dest, 11.0f, std::max(0.0f, m_headerRect.right() - tx - 14.0f)),
@@ -706,22 +710,27 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
 
     // Section names are labels; space separates sections, not boxes or rules.
     auto heading = [&](const NUIRect& r, const char* label, int count, bool showCount) {
-        const float fy = r.y + r.height * 0.5f - 10.5f * 0.62f;
+        const float mid = r.y + r.height * 0.5f, fy = renderer.labelTop(mid, 10.5f, mid - 10.5f * 0.62f);
         renderer.drawText(label, {r.x, fy}, 10.5f, m_textSecondary);
         if (showCount) {
             const float lw = renderer.measureText(label, 10.5f).width;
-            renderer.drawText(std::to_string(count), {r.x + lw + 6.0f, fy + 0.5f}, 10.0f, muted);
+            renderer.drawText(std::to_string(count), {r.x + lw + 6.0f, renderer.labelTop(mid, 10.0f, fy + 0.5f)}, 10.0f, muted);
         }
     };
     // A quiet row: muted "+ label", the row lights on hover.
     auto quietRow = [&](const NUIRect& r, const char* label, bool hot) {
-        if (hot) renderer.fillRoundedRect(r, 6.0f, th.surfaceTertiary);
+        if (Skin::dark()) Depth::bed(renderer, r, 8.0f);
+        else if (hot) renderer.fillRoundedRect(r, 6.0f, th.surfaceTertiary);
         const NUIColor ink = hot ? th.textPrimary : muted;
         const float cy = r.y + r.height * 0.5f;
         const float px = r.x + 14.0f;
-        renderer.drawLine({px - 4.5f, cy}, {px + 4.5f, cy}, 1.5f, ink);
-        renderer.drawLine({px, cy - 4.5f}, {px, cy + 4.5f}, 1.5f, ink);
-        renderer.drawText(label, {r.x + 26.0f, cy - th.fontSizeS * 0.62f}, th.fontSizeS, ink);
+        if (Skin::dark()) {
+            Marks::plus(renderer, px, cy, ink);
+        } else {
+            renderer.drawLine({px - 4.5f, cy}, {px + 4.5f, cy}, 1.5f, ink);
+            renderer.drawLine({px, cy - 4.5f}, {px, cy + 4.5f}, 1.5f, ink);
+        }
+        renderer.drawText(label, {r.x + 26.0f, renderer.labelTop(cy, th.fontSizeS, cy - th.fontSizeS * 0.62f)}, th.fontSizeS, ink);
     };
 
     if (!master) heading(m_levelHeadRect, "Level", 0, false);
@@ -734,12 +743,13 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     {
         // "Routing →": a quiet button, lit on hover.
         const bool hot = m_linkHovered;
-        if (hot) renderer.fillRoundedRect(m_linkRect, Depth::Radius::button(m_linkRect.height), th.surfaceTertiary);
+        if (Skin::dark()) Depth::key(renderer, m_linkRect, 7.0f, hot);
+        else if (hot) renderer.fillRoundedRect(m_linkRect, Depth::Radius::button(m_linkRect.height), th.surfaceTertiary);
         const NUIColor ink = hot ? th.textPrimary : m_textSecondary;
         const float lw = renderer.measureText("Routing", 10.5f).width;
         const float lx = m_linkRect.right() - 10.0f - 12.0f - 4.0f - lw;
         const float cy = m_linkRect.y + m_linkRect.height * 0.5f;
-        renderer.drawText("Routing", {lx, cy - 10.5f * 0.62f}, 10.5f, ink);
+        renderer.drawText("Routing", {lx, renderer.labelTop(cy, 10.5f, cy - 10.5f * 0.62f)}, 10.5f, ink);
         const float ax = lx + lw + 4.0f;
         renderer.drawLine({ax, cy}, {ax + 10.0f, cy}, 1.4f, ink);
         renderer.drawLine({ax + 6.5f, cy - 3.5f}, {ax + 10.0f, cy}, 1.4f, ink);
@@ -750,7 +760,8 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     if (!m_fedChips.empty()) {
         heading(m_fedHeadRect, "Fed by", static_cast<int>(m_fedChips.size()), true);
         for (const auto& chip : m_fedChips) {
-            renderer.fillRoundedRect(chip.rect, Depth::Radius::button(chip.rect.height), th.surfaceTertiary);
+            if (Skin::dark()) Depth::bed(renderer, chip.rect, Depth::Radius::button(chip.rect.height), Depth::Cut::Shallow);
+            else renderer.fillRoundedRect(chip.rect, Depth::Radius::button(chip.rect.height), th.surfaceTertiary);
             renderer.fillRoundedRect(NUIRect{chip.rect.x + 7.0f, chip.rect.y + 6.5f, 7.0f, 7.0f}, 3.5f, chip.color);
             renderer.drawText(fitText(renderer, chip.name, 10.0f, chip.rect.width - 24.0f),
                               {chip.rect.x + 18.0f, chip.rect.y + 4.5f}, 10.0f, m_text);
@@ -775,7 +786,8 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
             const auto& send = channel->sends[i];
             const auto& r = m_sendRowRects[i];
             const bool open = static_cast<int>(i) == openSendRow;
-            if (open || static_cast<int>(i) == m_hoveredSendRow) {
+            if (Skin::dark()) Depth::key(renderer, r, 6.0f, open || static_cast<int>(i) == m_hoveredSendRow);
+            else if (open || static_cast<int>(i) == m_hoveredSendRow) {
                 renderer.fillRoundedRect(r, 6.0f, open ? th.surfaceRaised : th.surfaceTertiary);
             }
             const float alpha = send.muted ? 0.4f : 1.0f;
@@ -816,7 +828,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         {
             // Monitor: the segment switch (sunk pill track, the choice on a lit thumb, unchosen labels muted).
             const float cy = m_inputMetaRect.y + m_inputMetaRect.height * 0.5f;
-            renderer.drawText("Monitor", {m_inputMetaRect.x, cy - 10.5f * 0.62f}, 10.5f, m_textSecondary);
+            renderer.drawText("Monitor", {m_inputMetaRect.x, renderer.labelTop(cy, 10.5f, cy - 10.5f * 0.62f)}, 10.5f, m_textSecondary);
             const NUIRect track{m_monitorAutoRect.x - 2.0f, m_monitorAutoRect.y - 2.0f,
                                 m_monitorArmedRect.right() - m_monitorAutoRect.x + 4.0f, m_monitorAutoRect.height + 4.0f};
             Depth::bed(renderer, track, Depth::Radius::button(track.height), Depth::Cut::Shallow);

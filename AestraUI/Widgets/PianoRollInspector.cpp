@@ -187,7 +187,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     const auto bed = theme.getColor("backgroundPrimary");
     const auto card = theme.getColor("backgroundSecondary"); // the wells below are cards on the bed, not cuts in a grey slab
     const auto raised = theme.getColor("surfaceRaised");
-    renderer.fillRect(b, bed);
+    renderer.fillRect(b, Skin::dark() ? card : bed);
     renderer.drawLine(NUIPoint(b.x + 0.5f, b.y), NUIPoint(b.x + 0.5f, b.bottom()), 1.0f, theme.getColor("border"));
 
     auto layer = layer_.lock();
@@ -197,7 +197,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     const float x = b.x + kPad;
     float y = b.y + kPad;
 
-    renderer.drawText("SELECTION", NUIPoint(x, y), 11.0f, muted);
+    renderer.drawText(Skin::label("SELECTION"), NUIPoint(x, y), 11.0f, muted);
     y += 20.0f;
     const std::string count = !any ? std::string("Nothing selected")
                                    : std::to_string(s.count) + (s.count == 1 ? " note" : " notes");
@@ -237,6 +237,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
 
     // Muse, on a card of its own under the selection. An idea is a key you press, with a picture of its notes on it.
     const auto violet = theme.getColor("accentText");
+    const auto museDot = Skin::dark() ? Skin::museDot() : violet;
     const float cardTop = ratchetButton(1).bottom() + 14.0f;
     const int ideaCount = ideas_ && museMode_ != MuseMode::Off ? static_cast<int>(ideas_->size()) : 0;
     const float textWidth = b.width - 2.0f * kPad;
@@ -246,9 +247,9 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     const float cardBottom = ideaCount > 0 ? ideaButton(ideaCount - 1).bottom() + 38.0f + 17.0f * static_cast<float>(listening.size())
                                        : cardTop + 88.0f;
     renderer.fillRoundedRect({b.x + 8.0f, cardTop, b.width - 16.0f, std::min(cardBottom, b.bottom() - 8.0f) - cardTop},
-                             Depth::Radius::medium, card);
+                             Depth::Radius::medium, Skin::dark() ? theme.getColor("surfaceTertiary") : card);
     const float titleY = cardTop + 11.0f;
-    renderer.fillCircle({x + 4.0f, titleY + 8.0f}, 4.0f, museMode_ == MuseMode::Off ? muted : violet);
+    renderer.fillCircle({x + 4.0f, titleY + 8.0f}, 4.0f, museMode_ == MuseMode::Off ? muted : museDot);
     renderer.drawText("Muse", NUIPoint(x + 15.0f, titleY), 14.0f, primary);
     const std::string side = museMode_ == MuseMode::Off ? "Off" : ideaCount == 0 ? "Listening" : ideas_->front().notes.empty() || ideas_->front().notes.front().startBeat >= beatsPerBar_ ? "What comes next" : "To start with";
     renderer.drawText(side, NUIPoint(b.right() - kPad - renderer.measureText(side, 12.0f).width, titleY + 1.0f), 12.0f, muted);

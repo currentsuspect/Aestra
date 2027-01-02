@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "PluginUIController.h"
+#include "TrackColorPalette.h"
 #include "PluginPresetBar.h"
 #include "PluginEditRecorder.h"
 
@@ -1344,6 +1345,7 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     bar->setHeaderActions(std::move(actions));
     editor->setTitleAccessory(bar);
     editor->setPanelContext(context->where);
+    editor->setPanelAccent(context->colorIndex >= 0 ? std::optional<NUIColor>(NUIColor::fromHex(trackPaintARGB(paletteIndexToARGB(context->colorIndex)) & 0xFFFFFFu)) : std::nullopt);
 
     // Aestra's own plugins. Another maker's plugin can move its parameters by itself (its own LFO, a meter), which would
     // read as edits.

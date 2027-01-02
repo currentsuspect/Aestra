@@ -174,9 +174,76 @@ void testALoneNameIsLevelWithItsButtons() {
     }
 }
 
+/// The new look's header: name, chevron, knobs, inserts, meter and buttons in that order, none over another, at every width
+/// and height; more of them as the column gets wider or the row taller; and the plain header when the column is too narrow.
+void testTheConsoleHeader() {
+    namespace HM = Aestra::Audio::TrackHeader::HeaderMetrics;
+    for (float width = HM::kConsoleWidth; width <= 480.0f; width += 1.0f) {
+        for (float height = 30.0f; height <= 160.0f; height += 2.0f) {
+            for (int flags = 0; flags < 8; ++flags) {
+                HeaderRowInput in = row(height, width, (flags & 1) != 0, (flags & 2) != 0, false);
+                in.console = true;
+                in.hasSourceText = (flags & 4) != 0;
+                const HeaderRowLayout l = computeRow(in);
+                const std::string at = " at " + std::to_string(width) + " x " + std::to_string(height) + ", case " + std::to_string(flags);
+                expect(l.console, "the wide column gets the new header" + at);
+                expect(l.labelW >= kMinNameWidth, "the name keeps its room" + at);
+                const float end = in.nested ? l.buttonsX : l.volumeX - HM::kConsoleVolumeR;
+                expect(l.labelX + l.labelW <= end, "the name stops before the next control" + at);
+                if (l.chevronDrawn) {
+                    expect(!overlaps(l.labelX, l.labelW, l.chevronX, l.chevronW), "the chevron is clear of the name" + at);
+                    expect(l.chevronX + l.chevronW <= end, "the chevron is clear of the next control" + at);
+                }
+                expect(l.buttonsX + 2.0f * l.button + 2.0f <= width - 3.0f, "S stays on the card" + at);
+                expect(l.buttonsY >= 0.0f && l.buttonsY + l.button <= height, "the keys stay in the row" + at);
+                if (in.nested) continue;
+                expect(l.recordX + l.button <= l.labelX, "the record light is clear of the name" + at);
+                const float well = HM::kConsoleWellX + l.wellW, foot = l.centreY + HM::kConsoleBlock * 0.5f;
+                expect(l.volumeX + HM::kConsoleVolumeR < well, "volume is in the well" + at);
+                expect(well < l.meterX && l.meterX + l.meterW < l.buttonsX, "the meter is between the well and M" + at);
+                expect(l.meterY - l.meterH * 0.5f >= 0.0f && l.meterY + l.meterH * 0.5f <= height, "the meter stays in the row" + at);
+                float line = foot; // what has been used, going down
+                const bool panBeside = l.panX > well;
+                if (panBeside) expect(l.panX - HM::kConsolePanR > well && l.panX + HM::kConsolePanR < l.meterX, "pan has its place" + at);
+                if (l.insertW > 0.0f && l.insertX > well) {
+                    expect(l.panX + HM::kConsolePanR < l.insertX && l.insertX + l.insertW < l.meterX, "the inserts have their place" + at);
+                } else if (l.insertW > 0.0f) {
+                    expect(l.insertW >= HM::kConsoleInsertW, "the inserts are no smaller under the name" + at);
+                    expect(l.insertY - 11.5f >= line, "the inserts are clear of the name" + at);
+                    if (!panBeside) expect(l.panY - HM::kConsolePanR >= line && l.panX + HM::kConsolePanR < l.insertX, "pan is clear of the name and the inserts" + at);
+                    line = l.insertY + HM::kConsolePanR;
+                }
+                if (l.valuesY > 0.0f) {
+                    expect(l.valuesY - 5.5f >= line, "the values are clear of the line above" + at);
+                    line = l.valuesY + 5.5f;
+                }
+                if (height >= 46.0f) expect(line <= height - 2.0f, "nothing falls out of the row" + at);
+            }
+        }
+    }
+    const auto at = [](float width, float height) {
+        HeaderRowInput in = row(height, width, false, false, false);
+        in.console = true;
+        return computeRow(in);
+    };
+    const auto shows = [](const HeaderRowLayout& l) { return (l.panX > 0.0f ? 1 : 0) + (l.insertW > 0.0f ? 1 : 0) + (l.valuesY > 0.0f ? 1 : 0); };
+    expect(shows(at(HM::kConsoleWidth, 46.0f)) == 0, "the narrow header has the name, volume, meter, M and S");
+    expect(at(HM::kConsolePanWidth, 46.0f).panX > 0.0f && shows(at(HM::kConsolePanWidth, 46.0f)) == 1, "wider brings pan");
+    expect(at(HM::kConsoleInsertWidth, 46.0f).insertW > 0.0f, "wider still brings the inserts");
+    expect(shows(at(HM::kConsoleWidth, 76.0f)) == 2, "taller brings pan and the inserts under the name");
+    expect(shows(at(HM::kConsoleWidth, 94.0f)) == 3, "taller still brings the values");
+    for (float height = 46.0f; height <= 160.0f; height += 1.0f)
+        for (float width = HM::kConsoleWidth; width <= 480.0f; width += 1.0f)
+            expect(shows(at(width + 1.0f, height)) >= shows(at(width, height)) && shows(at(width, height + 1.0f)) >= shows(at(width, height)),
+                   "growing a header never hides anything");
+    expect(!at(236.0f, 46.0f).console, "a narrow column keeps the plain header");
+}
+
 } // namespace
 
 int main() {
+    std::cout << "[0] the new look's header keeps its order\n";
+    testTheConsoleHeader();
     testALoneNameIsLevelWithItsButtons();
     std::cout << "[1] no region ever overlaps another\n";
     testRegionsNeverOverlap();

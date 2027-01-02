@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // Drawing for the routing graph (V81-R1). Layout, state and input live in UIRoutingMap.cpp.
+#include "../Core/NUISkin.h"
 #include "UIRoutingMap.h"
 
 #include "../Graphics/NUIDepth.h"
@@ -91,6 +92,8 @@ void UIRoutingMap::onRender(NUIRenderer& r) {
     if (b.isEmpty()) return;
     const Geometry g = geometry();
     r.fillRect(b, m_bg);
+    // The new look: the map is one screen between the panels.
+    if (Skin::dark()) Depth::bed(r, {g.canvas.x + 3.0f, g.canvas.y + 3.0f, g.canvas.width - 6.0f, g.canvas.height - 6.0f}, 8.0f, m_well, Depth::Cut::Shallow);
 
     r.setClipRect(g.canvas);
     drawGround(r, g);
@@ -110,9 +113,12 @@ void UIRoutingMap::onRender(NUIRenderer& r) {
 
 void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
     const NUIRect& h = g.header;
-    r.fillRect(h, m_panel);
-    r.drawLine({h.x, h.bottom() - 0.5f}, {h.right(), h.bottom() - 0.5f}, 1.0f, m_border);
-    r.drawText("Routing", {h.x + 16.0f, h.y + 16.0f}, 14.0f, m_text);
+    if (Skin::dark()) Depth::panel(r, {h.x + 3.0f, h.y + 2.0f, h.width - 6.0f, h.height - 4.0f}, 8.0f);
+    else {
+        r.fillRect(h, m_panel);
+        r.drawLine({h.x, h.bottom() - 0.5f}, {h.right(), h.bottom() - 0.5f}, 1.0f, m_border);
+    }
+    r.drawText("Routing", {h.x + 16.0f, r.labelTop(h.y + 16.0f + 14.0f * 0.6f, 14.0f, h.y + 16.0f)}, 14.0f, m_text);
     const float titleW = r.measureText("Routing", 14.0f).width;
     const float sx = h.x + 16.0f + titleW + 16.0f;
 
@@ -143,9 +149,11 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
     {
         const NUIRect& f = m_buttons[2];
         const NUIRect track{f.x, f.y + 9.0f, 24.0f, 12.0f};
-        r.fillRoundedRect(track, 6.0f, m_signalFlow ? m_live.withAlpha(0.45f) : m_raised);
+        const bool skin = Skin::dark();
+        if (skin && !m_signalFlow) Depth::bed(r, track, 6.0f, Depth::Cut::Slot);
+        else r.fillRoundedRect(track, 6.0f, !m_signalFlow ? m_raised : skin ? NUIColor(0.56f, 0.55f, 0.54f, 1.0f) : m_live.withAlpha(0.45f));
         r.fillCircle({m_signalFlow ? track.right() - 6.0f : track.x + 6.0f, track.y + 6.0f}, 4.0f,
-                     m_signalFlow ? m_live : m_textMuted);
+                     !m_signalFlow ? m_textMuted : skin ? m_text : m_live);
         r.drawText("Signal flow", {track.right() + 8.0f, f.y + 8.0f}, 11.0f,
                    m_hoverButton == 2 ? m_text : m_textSecondary);
     }
@@ -160,8 +168,10 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
     const float maxSummaryW = std::max(40.0f, m_buttons[0].x - sx - 16.0f);
     if (m_searchOpen) {
         const NUIRect box{sx, h.y + 11.0f, std::min(240.0f, maxSummaryW), 26.0f};
-        r.fillRoundedRect(box, 2.0f, m_bg);
-        r.strokeRoundedRect(box, 2.0f, 1.0f, m_accent.withAlpha(0.7f));
+        const float radius = Skin::dark() ? 7.0f : 2.0f;
+        if (Skin::dark()) Depth::bed(r, box, radius, Depth::Cut::Shallow);
+        else r.fillRoundedRect(box, radius, m_bg);
+        r.strokeRoundedRect(box, radius, 1.0f, m_accent.withAlpha(0.7f));
         const bool empty = m_search.empty();
         r.drawText(empty ? "Find a channel" : m_search, {box.x + 8.0f, box.y + 7.0f}, 11.0f,
                    empty ? m_textMuted : m_text);
@@ -195,17 +205,21 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
                       plural(m_plan.sends, "send", "sends") + " \xC2\xB7 " +
                       plural(m_plan.sidechains, "sidechain", "sidechains");
     }
-    r.drawText(fit(r, summary, 11.0f, maxSummaryW), {sx, h.y + 18.0f}, 11.0f, m_textMuted);
+    r.drawText(fit(r, summary, 11.0f, maxSummaryW), {sx, r.labelTop(h.y + 16.0f + 14.0f * 0.6f, 11.0f, h.y + 18.0f)}, 11.0f, m_textMuted);
 }
 
 void UIRoutingMap::drawDirectList(NUIRenderer& r, const Geometry& g) {
     const NUIRect& l = g.list;
     if (l.width <= 0) return;
-    r.fillRect(l, m_panel);
-    r.drawLine({l.right() - 0.5f, l.y}, {l.right() - 0.5f, l.bottom()}, 1.0f, m_border);
+    const bool skin = Skin::dark();
+    if (skin) Depth::panel(r, {l.x + 3.0f, l.y + 2.0f, l.width - 5.0f, l.height - 5.0f}, 8.0f);
+    else {
+        r.fillRect(l, m_panel);
+        r.drawLine({l.right() - 0.5f, l.y}, {l.right() - 0.5f, l.bottom()}, 1.0f, m_border);
+    }
     const bool dim = (m_selectedId != 0 || m_patching);
     const float a = dim ? 0.45f : 1.0f;
-    r.drawText("DIRECT TO MASTER", {l.x + 16.0f, l.y + 18.0f}, 9.5f, m_textMuted.withAlpha(a));
+    r.drawText(skin ? "Direct to Master" : "DIRECT TO MASTER", {l.x + 16.0f, l.y + 18.0f}, 9.5f, m_textMuted.withAlpha(a));
     const std::string count = std::to_string(m_direct.size());
     r.drawText(count, {l.right() - 16.0f - r.measureText(count, 9.5f).width, l.y + 18.0f}, 9.5f,
                m_textMuted.withAlpha(a));
@@ -223,17 +237,22 @@ void UIRoutingMap::drawDirectList(NUIRenderer& r, const Geometry& g) {
         if (m_patching) {
             isTarget = static_cast<int>(i) == hitDirect(m_patchMouse) && d.id != m_patchSource && !refuses(d.id);
         }
-        if (sel) r.fillRect(row, m_accent.withAlpha(0.16f));
+        if (skin) {
+            const bool hot = isTarget || (static_cast<int>(i) == m_hoverDirect && !m_patching);
+            const NUIRect plate{row.x + 8.0f, row.y + 2.0f, row.width - 14.0f, row.height - 4.0f};
+            Depth::card(r, plate, 6.0f, sel);
+            if (hot && !sel) r.fillRoundedRect(plate, 6.0f, NUIColor::white().withAlpha(0.04f));
+        } else if (sel) r.fillRect(row, m_accent.withAlpha(0.16f));
         else if (isTarget) r.fillRect(row, m_raised);
         else if (static_cast<int>(i) == m_hoverDirect && !m_patching) r.fillRect(row, m_raised.withAlpha(0.6f));
         const float rowA = (sel || isTarget) ? 1.0f : a;
         r.fillRect({l.x + 18.0f, y + 11.0f, 8.0f, 8.0f}, argb(d.color).withAlpha(rowA));
-        r.drawText(fit(r, d.label, 12.0f, l.width - 110.0f), {l.x + 34.0f, y + 8.0f}, 12.0f,
+        r.drawText(fit(r, d.label, 12.0f, l.width - 110.0f), {l.x + 34.0f, r.labelTop(y + 8.0f + 12.0f * 0.6f, 12.0f, y + 8.0f)}, 12.0f,
                    m_textSecondary.withAlpha(rowA));
         const char* where = "Master";
         if (m_viewModel)
             if (const auto* ch = m_viewModel->getChannelById(d.id); ch && !ch->masterSendEnabled) where = "Off";
-        r.drawText(where, {l.right() - 16.0f - r.measureText(where, 10.0f).width, y + 10.0f}, 10.0f,
+        r.drawText(where, {l.right() - 16.0f - r.measureText(where, 10.0f).width, r.labelTop(y + 8.0f + 12.0f * 0.6f, 10.0f, y + 10.0f)}, 10.0f,
                    m_textMuted.withAlpha(rowA * 0.8f));
     }
     r.clearClipRect();
@@ -356,6 +375,10 @@ void UIRoutingMap::drawNodes(NUIRenderer& r, const Geometry&) {
         look.held = held;
         look.lightTop = 0.06f;
         look.shadeBottom = 0.08f;
+        if (Skin::dark() && !held) { // a card on the screen; it becomes a key only while it is moved
+            Depth::card(r, rc, radius);
+            if (static_cast<int>(i) == m_hoverNode && !m_patching && !m_panning) r.fillRoundedRect(rc, radius, NUIColor::white().withAlpha(0.04f));
+        } else
         Depth::object(r, rc, radius, look);
         if (refused) {
             // Hatched: this one would loop.
@@ -378,10 +401,10 @@ void UIRoutingMap::drawNodes(NUIRenderer& r, const Geometry&) {
                                                                  : "";
         const float tagFont = std::max(7.0f, 8.5f * z);
         const float tagW = *tag ? r.measureText(tag, tagFont).width : 0.0f;
-        r.drawText(fit(r, n.label, font, rc.width - 44.0f * z - tagW), {rc.x + 30.0f * z, cy - font * 0.6f}, font,
+        r.drawText(fit(r, n.label, font, rc.width - 44.0f * z - tagW), {rc.x + 30.0f * z, r.labelTop(cy, font, cy - font * 0.6f)}, font,
                    n.muted ? m_textMuted : m_text);
         if (*tag)
-            r.drawText(tag, {rc.right() - 12.0f * z - tagW, cy - tagFont * 0.6f}, tagFont,
+            r.drawText(tag, {rc.right() - 12.0f * z - tagW, r.labelTop(cy, tagFont, cy - tagFont * 0.6f)}, tagFont,
                        refused ? m_refuse : m_textMuted);
 
         // Ports: the output lights with level.
@@ -432,13 +455,13 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
     r.strokeRect(card, 1.5f, m_accent);
 
     r.fillRect({card.x + 16.0f, card.y + 18.0f, 12.0f, 12.0f}, argb(n.color));
-    r.drawText(fit(r, n.label, 15.0f, card.width - 130.0f), {card.x + 38.0f, card.y + 15.0f}, 15.0f, m_text);
+    r.drawText(fit(r, n.label, 15.0f, card.width - 130.0f), {card.x + 38.0f, r.labelTop(card.y + 15.0f + 15.0f * 0.6f, 15.0f, card.y + 15.0f)}, 15.0f, m_text);
     const std::string count = std::to_string(inserts.size()) + (inserts.size() == 1 ? " insert" : " inserts");
-    r.drawText(count, {card.right() - 16.0f - r.measureText(count, 10.5f).width, card.y + 18.0f}, 10.5f, m_textMuted);
+    r.drawText(count, {card.right() - 16.0f - r.measureText(count, 10.5f).width, r.labelTop(card.y + 15.0f + 15.0f * 0.6f, 10.5f, card.y + 18.0f)}, 10.5f, m_textMuted);
     r.drawLine({card.x, card.y + kHead}, {card.right(), card.y + kHead}, 1.0f, m_border);
 
     float y = card.y + kHead + 8.0f;
-    r.drawText("INSERT CHAIN", {card.x + 16.0f, y}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("INSERT CHAIN"), {card.x + 16.0f, y}, 9.5f, m_textMuted);
     y = card.y + kHead + kLabel;
     if (inserts.empty()) {
         r.drawText("No inserts", {card.x + 16.0f, y + 9.0f}, 12.0f, m_textMuted);
@@ -452,7 +475,7 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
                    {card.x + 38.0f, y + 8.0f}, 12.5f, tc);
     }
     r.drawLine({card.x, y + 4.0f}, {card.right(), y + 4.0f}, 1.0f, m_border);
-    r.drawText("OUTPUT", {card.x + 16.0f, y + 14.0f}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("OUTPUT"), {card.x + 16.0f, y + 14.0f}, 9.5f, m_textMuted);
     std::string out = "Master";
     if (ch->mainOutputId != 0 && ch->mainOutputId != kNoOutput)
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);
@@ -560,8 +583,8 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
             const NUIRect row{card.x, card.y + i * 28.0f, card.width, 28.0f};
             if (rows[i].active) r.fillRoundedRect({row.x + 2.0f, row.y + 2.0f, row.width - 4.0f, row.height - 4.0f}, 6.0f, m_accent);
             const NUIColor tc = rows[i].active ? NUIColor::white() : m_textSecondary;
-            r.drawText(rows[i].what, {row.x + 10.0f, row.y + 8.0f}, 11.0f, tc);
-            r.drawText(rows[i].key, {row.right() - 10.0f - r.measureText(rows[i].key, 10.0f).width, row.y + 9.0f},
+            r.drawText(rows[i].what, {row.x + 10.0f, r.labelTop(row.y + 8.0f + 11.0f * 0.6f, 11.0f, row.y + 8.0f)}, 11.0f, tc);
+            r.drawText(rows[i].key, {row.right() - 10.0f - r.measureText(rows[i].key, 10.0f).width, r.labelTop(row.y + 8.0f + 11.0f * 0.6f, 10.0f, row.y + 9.0f)},
                        10.0f, rows[i].active ? NUIColor::white() : m_textMuted);
         }
     }
@@ -616,8 +639,8 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
     const float w = w1 + w2 + 48.0f;
     const NUIRect bar{g.canvas.x + (g.canvas.width - w) * 0.5f, g.canvas.bottom() - 60.0f, w, 36.0f};
     Depth::floatingCard(r, bar, kBoxRadius, m_node);
-    r.drawText(hint, {bar.x + 16.0f, bar.y + 11.0f}, 11.0f, refused ? m_refuse : m_text);
-    r.drawText(keys, {bar.x + 32.0f + w1, bar.y + 12.0f}, 10.5f, m_textMuted);
+    r.drawText(hint, {bar.x + 16.0f, r.labelTop(bar.y + 11.0f + 11.0f * 0.6f, 11.0f, bar.y + 11.0f)}, 11.0f, refused ? m_refuse : m_text);
+    r.drawText(keys, {bar.x + 32.0f + w1, r.labelTop(bar.y + 11.0f + 11.0f * 0.6f, 10.5f, bar.y + 12.0f)}, 10.5f, m_textMuted);
 }
 
 void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
@@ -627,12 +650,16 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
     if (d.height <= 0 || !m_viewModel) return;
     const auto* ch = m_viewModel->getChannelById(m_selectedId);
     if (!ch) return;
-    r.fillRect(d, m_bg);
-    r.drawLine({d.x, d.y + 0.5f}, {d.right(), d.y + 0.5f}, 1.0f, m_border);
+    const bool skin = Skin::dark();
+    if (skin) Depth::panel(r, {d.x + 3.0f, d.y + 2.0f, d.width - 6.0f, d.height - 5.0f}, 8.0f);
+    else {
+        r.fillRect(d, m_bg);
+        r.drawLine({d.x, d.y + 0.5f}, {d.right(), d.y + 0.5f}, 1.0f, m_border);
+    }
 
     // Identity and output
     const float x0 = d.x + 24.0f;
-    r.fillRect({x0, d.y + 22.0f, 10.0f, 10.0f}, argb(paletteIndexToARGB(ch->trackColorIndex)));
+    r.fillRect({x0, d.y + 22.0f, 10.0f, 10.0f}, argb(trackPaintARGB(paletteIndexToARGB(ch->trackColorIndex))));
     r.drawText(fit(r, channelDisplayName(ch->id, ch->name), 14.0f, 180.0f), {x0 + 18.0f, d.y + 19.0f}, 14.0f, m_text);
     int inputs = 0;
     for (const auto& c : m_channels) {
@@ -642,14 +669,15 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
     auto plural = [](int n, const char* one, const char* many) { return std::to_string(n) + " " + (n == 1 ? one : many); };
     r.drawText(plural(inputs, "input", "inputs") + " \xC2\xB7 " + plural(ch->fxCount, "insert", "inserts"),
                {x0, d.y + 42.0f}, 10.0f, m_textMuted);
-    r.drawText("OUTPUT", {x0, d.y + 70.0f}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("OUTPUT"), {x0, d.y + 70.0f}, 9.5f, m_textMuted);
     m_outputBox = {x0, d.y + 86.0f, 200.0f, 28.0f};
     std::string out = "Master";
     if (ch->mainOutputId != 0 && ch->mainOutputId != kNoOutput)
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);
     if (ch->mainOutputId == 0 && !ch->masterSendEnabled) out = "Off";
-    Depth::bed(r, m_outputBox, buttonRadius(m_outputBox.height));
-    r.drawText(fit(r, out, 11.0f, 160.0f), {m_outputBox.x + 10.0f, m_outputBox.y + 8.0f}, 11.0f, m_text);
+    if (skin) Depth::key(r, m_outputBox, 7.0f);
+    else Depth::bed(r, m_outputBox, buttonRadius(m_outputBox.height));
+    r.drawText(fit(r, out, 11.0f, 160.0f), {m_outputBox.x + 10.0f, r.labelTop(m_outputBox.y + m_outputBox.height * 0.5f, 11.0f, m_outputBox.y + 8.0f)}, 11.0f, m_text);
     const float ax = m_outputBox.right() - 16.0f, ay = m_outputBox.y + 13.0f;
     r.drawLine({ax - 3, ay - 1}, {ax, ay + 2}, 1.2f, m_textMuted);
     r.drawLine({ax, ay + 2}, {ax + 3, ay - 1}, 1.2f, m_textMuted);
@@ -657,7 +685,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
     // Sends
     const float x1 = d.x + 256.0f;
     const float sendsW = std::min(400.0f, std::max(220.0f, d.width - 256.0f - 340.0f));
-    r.drawText("SENDS", {x1, d.y + 20.0f}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("SENDS"), {x1, d.y + 20.0f}, 9.5f, m_textMuted);
     float y = d.y + 38.0f;
     const size_t maxRows = 3;
     for (size_t i = 0; i < ch->sends.size() && i < maxRows; ++i) {
@@ -672,16 +700,17 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
         uint32_t color = 0xFF808080;
         std::string name = s.targetName;
         if (const auto* t = m_viewModel->getChannelById(s.targetId)) {
-            color = paletteIndexToARGB(t->trackColorIndex);
+            color = trackPaintARGB(paletteIndexToARGB(t->trackColorIndex));
             name = channelDisplayName(t->id, t->name);
         }
+        if (skin) Depth::card(r, {x1 - 8.0f, y + 1.0f, sendsW + 16.0f, 26.0f}, 6.0f);
         r.fillRect({x1, y + 10.0f, 8.0f, 8.0f}, s.sidechainOnly ? m_sidechain : argb(color));
-        r.drawText(fit(r, name, 12.0f, sendsW - 150.0f), {x1 + 18.0f, y + 6.0f}, 12.0f, m_text);
+        r.drawText(fit(r, name, 12.0f, sendsW - 150.0f), {x1 + 18.0f, r.labelTop(y + 6.0f + 12.0f * 0.6f, 12.0f, y + 6.0f)}, 12.0f, m_text);
         const std::string db = formatDb(gainToDbStatic(s.gain));
         const char* kind = s.sidechainOnly ? "SC" : (s.postFader ? "Post" : "Pre");
         const float dbW = r.measureText(db, 11.0f).width;
-        r.drawText(db, {row.right() - dbW, y + 7.0f}, 11.0f, m_text);
-        r.drawText(kind, {row.right() - 70.0f - r.measureText(kind, 11.0f).width, y + 7.0f}, 11.0f, m_textSecondary);
+        r.drawText(db, {row.right() - dbW, r.labelTop(y + 6.0f + 12.0f * 0.6f, 11.0f, y + 7.0f)}, 11.0f, m_text);
+        r.drawText(kind, {row.right() - 70.0f - r.measureText(kind, 11.0f).width, r.labelTop(y + 6.0f + 12.0f * 0.6f, 11.0f, y + 7.0f)}, 11.0f, m_textSecondary);
         y += 30.0f;
     }
     if (ch->sends.empty()) {
@@ -694,7 +723,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
     // Inserts
     const float x2 = x1 + sendsW + 56.0f;
     if (x2 + 160.0f > d.right()) return;
-    r.drawText("INSERTS", {x2, d.y + 20.0f}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("INSERTS"), {x2, d.y + 20.0f}, 9.5f, m_textMuted);
     int idx = 0;
     float iy = d.y + 42.0f;
     for (const auto& ins : ch->inserts) {
@@ -704,6 +733,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
             r.drawText("and more", {x2, iy}, 11.0f, m_textMuted);
             break;
         }
+        if (skin) Depth::card(r, {x2 - 8.0f, iy - 5.0f, std::min(356.0f, d.right() - x2 - 12.0f), 24.0f}, 6.0f);
         std::string line = std::to_string(idx) + " \xC2\xB7 " + ins.name + (ins.bypassed ? "  (bypassed)" : "");
         r.drawText(fit(r, line, 12.0f, d.right() - x2 - 24.0f), {x2, iy}, 12.0f, ins.bypassed ? m_textMuted : m_text);
         iy += 26.0f;

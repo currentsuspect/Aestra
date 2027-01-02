@@ -16,6 +16,7 @@
 #include "../../AestraUI/Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
+#include "../../AestraUI/Core/NUIDoubleClick.h"
 #include "MusicHelpers.h"
 #include "NUILabel.h"
 #include "NUIButton.h"
@@ -66,6 +67,7 @@ public:
     AestraUI::NUIRect getNameBounds() const { return m_nameLabel ? m_nameLabel->getBounds() : AestraUI::NUIRect{}; }
     /// Where the row's first header button (M, S or R) starts: a rename field stops before it (owner, 13 Dec 2026).
     float getControlsLeftEdge() const {
+        if (m_headerLayout.console) return getBounds().x + m_headerLayout.labelX + m_headerLayout.labelW;
         float edge = getBounds().right();
         for (const auto* b : {m_muteButton.get(), m_soloButton.get(), m_recordButton.get()})
             if (b && b->isVisible() && b->getBounds().width > 0.0f) edge = std::min(edge, b->getBounds().x);
@@ -165,6 +167,8 @@ public:
     void setOnSendToAudition(std::function<void()> callback) { m_onSendToAuditionCallback = callback; }
 
     // Platform bridge for cursor capture (volume knob)
+    /// The header's insert button: the channel, and the insert to open (-1 to add one).
+    void setOnInsertPressed(std::function<void(uint32_t channelId, int slot)> pressed) { m_onInsertPressed = std::move(pressed); }
     void setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) { m_platformBridge = bridge; }
 
     
@@ -275,6 +279,15 @@ public:
     // Accessors
     std::shared_ptr<MixerChannel> getChannel() const { return m_channel; }
     const std::map<ClipInstanceID, AestraUI::NUIRect>& getAllClipBounds() const { return m_allClipBounds; }
+    /// The sounds split out of a pattern, drawn as the one clip they were on the track's own row (TrackUIComponentSplit.cpp).
+    struct SplitClip {
+        AestraUI::NUIRect bounds;
+        std::vector<ClipInstanceID> clips;
+    };
+    const std::vector<SplitClip>& splitClips() const { return m_splitClips; }
+    /// The split clip that shows at a point: none where a clip of the row itself lies on it.
+    const SplitClip* splitClipAt(const AestraUI::NUIPoint& point) const;
+    void openSplitLanes(); ///< rebuilds the rows, this one too
     /**
      * @brief The clip a Split-tool press at @p point would cut: its waveform body only.
      *
@@ -696,12 +709,42 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
+    std::vector<SplitClip> m_splitClips;
+    std::chrono::steady_clock::time_point m_splitClipPressed{};
+    ClipInstanceID m_splitClipPressedId; ///< and which, and where: the second press of a double-click is on the same one
+    AestraUI::NUIPoint m_splitClipPressedAt;
+    void drawSplitClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float controlAreaWidth);
+    bool pressSplitClip(const AestraUI::NUIMouseEvent& event);
+    void showSplitClipMenu(const AestraUI::NUIPoint& position);
     bool silencedByComp() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
     /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
     bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
     /// A press on a fade handle: takes the drag, or on a double-click clears a set fade. False when no handle is there.
     bool pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds, const AestraUI::NUIMouseEvent& event);
+    // The new look's header (TrackUIComponentHeader.cpp): volume, pan and the inserts of the channels this track plays into.
+    enum class HeaderKnob { None, Volume, Pan };
+    struct HeaderKnobStart { uint32_t channelId; float volume; float pan; };
+    AestraUI::NUIRect headerKnobRect(HeaderKnob knob) const;
+    AestraUI::NUIRect headerInsertRect() const;
+    std::vector<MixerChannel*> headerChannels() const;
+    void paintHeaderConsole(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& controls, const AestraUI::NUIColor& colour);
+    bool handleHeaderConsole(const AestraUI::NUIMouseEvent& event);
+    void turnHeaderKnob(float travel);   ///< from where the drag began, in turns of the whole knob
+    void commitHeaderKnob();             ///< one undo step, whatever the number of channels
+    std::string headerKnobText(HeaderKnob knob) const;
+    std::string headerValueText(HeaderKnob knob) const; ///< "-3.2 dB", "Pan L20"
+    void paintHeaderMeter(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& controls, const AestraUI::NUIColor& colour,
+                          const std::vector<MixerChannel*>& channels);
+    std::vector<uint32_t> m_headerChannelIds; ///< refreshed with the source line
+    std::vector<HeaderKnobStart> m_headerKnobStart;
+    HeaderKnob m_headerKnob = HeaderKnob::None;
+    HeaderKnob m_headerKnobHover = HeaderKnob::None;
+    bool m_headerInsertHover = false;
+    float m_headerKnobTravel = 0.0f;
+    AestraUI::NUIDoubleClickTracker m_headerKnobClicks;
+    std::function<void(uint32_t, int)> m_onInsertPressed;
+    static AestraUI::NUIRect headerCard(const AestraUI::NUIRect& controls); ///< the new look: the header's card inside its column
     AestraUI::NUIColor headerInk(float alpha) const; ///< text on a selected header (its fill is the primary)
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;

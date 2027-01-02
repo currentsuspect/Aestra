@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "SettingsDialog.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "../../AestraUI/Graphics/ButtonShape.h"
 
 #include "../AestraCore/include/AestraConfig.h"
@@ -249,14 +250,24 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIColor border = theme.getColor("border");
 
     renderer.fillRect(getBounds(), AestraUI::NUIColor(0.0f, 0.0f, 0.0f, 0.35f));
-    renderer.fillRect(m_dialogBounds, theme.getColor("backgroundSecondary"));
-    renderer.strokeRect(m_dialogBounds, 1.0f, border);
+    if (AestraUI::Skin::dark()) AestraUI::Depth::floatingCard(renderer, m_dialogBounds, 12.0f, theme.getColor("backgroundSecondary"), 2.0f);
+    else {
+        renderer.fillRect(m_dialogBounds, theme.getColor("backgroundSecondary"));
+        renderer.strokeRect(m_dialogBounds, 1.0f, border);
+    }
 
+    const bool inset = AestraUI::Skin::dark(); // the new look: the page lies a step lower, so no rules are needed
+    if (inset) {
+        const AestraUI::NUIRect page(m_sidebarBounds.right(), m_titleBounds.bottom(), m_dialogBounds.right() - m_sidebarBounds.right() - 1.0f,
+                                     m_footerBounds.y - m_titleBounds.bottom());
+        renderer.fillRoundedRect(page, 10.0f, AestraUI::NUIColor::fromHex(0x0d0d0c));
+    }
     // Title: SETTINGS, and how many changes are waiting.
-    renderer.drawLine({m_titleBounds.x, m_titleBounds.bottom() - 0.5f},
+    if (!inset) renderer.drawLine({m_titleBounds.x, m_titleBounds.bottom() - 0.5f},
                       {m_titleBounds.right(), m_titleBounds.bottom() - 0.5f}, 1.0f, border);
-    renderer.drawText("SETTINGS", {m_titleBounds.x + 16.0f, renderer.calculateTextY(m_titleBounds, props.fontSizeXS)},
-                      props.fontSizeXS, theme.getColor("textMuted"));
+    const float titleFont = AestraUI::Skin::on() ? 14.0f : props.fontSizeXS;
+    renderer.drawText(AestraUI::Skin::label("SETTINGS"), {m_titleBounds.x + 16.0f, renderer.calculateTextY(m_titleBounds, titleFont)},
+                      titleFont, theme.getColor(AestraUI::Skin::on() ? "textPrimary" : "textMuted"));
     if (const int pending = pendingChangeCount(); pending > 0) {
         const std::string note = std::to_string(pending) + (pending == 1 ? " change not saved" : " changes not saved");
         const float noteFont = 11.5f;
@@ -277,11 +288,12 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.drawLine({cx + d, cy - d}, {cx - d, cy + d}, 1.25f, xColor);
 
     // Sidebar: the pages, each with its own count of unsaved changes, and the version at the foot.
-    renderer.drawLine({m_sidebarBounds.right() - 0.5f, m_sidebarBounds.y},
+    if (!inset) renderer.drawLine({m_sidebarBounds.right() - 0.5f, m_sidebarBounds.y},
                       {m_sidebarBounds.right() - 0.5f, m_sidebarBounds.bottom()}, 1.0f, border);
     for (const auto& item : m_sidebarItems) {
         if (item.active) {
-            renderer.fillRoundedRect(item.bounds, AestraUI::buttonRadius(item.bounds.height), theme.getColor("selectionFill"));
+            if (AestraUI::Skin::dark()) AestraUI::Depth::key(renderer, item.bounds, 7.0f);
+            else renderer.fillRoundedRect(item.bounds, AestraUI::buttonRadius(item.bounds.height), theme.getColor("selectionFill"));
         } else if (item.hovered) {
             renderer.fillRoundedRect(item.bounds, AestraUI::buttonRadius(item.bounds.height), theme.getColor("surfaceRaised"));
         }
@@ -304,7 +316,7 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
                       theme.getColor("textDisabled"));
 
     // Footer, across the whole dialog.
-    renderer.drawLine({m_footerBounds.x, m_footerBounds.y + 0.5f}, {m_footerBounds.right(), m_footerBounds.y + 0.5f},
+    if (!inset) renderer.drawLine({m_footerBounds.x, m_footerBounds.y + 0.5f}, {m_footerBounds.right(), m_footerBounds.y + 0.5f},
                       1.0f, border);
     if (m_footerAction) {
         m_footerAction->onRender(renderer);

@@ -1,4 +1,5 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
 #include "PluginEditorKit.h"
 #include "../Graphics/NUIDepth.h"
 
@@ -103,12 +104,22 @@ NUIRect textRect(float x, float centreY, float width, float height = 20.0f) {
 
 } // namespace
 
+std::optional<NUIColor>& panelAccent() {
+    static std::optional<NUIColor> accent; // UI thread only
+    return accent;
+}
+
+PanelAccent::PanelAccent(const std::optional<NUIColor>& colour) : m_before(panelAccent()) {
+    panelAccent() = Skin::dark() ? colour : std::nullopt;
+}
+PanelAccent::~PanelAccent() { panelAccent() = m_before; }
+
 EmberColors emberColors() {
     auto& tm = NUIThemeManager::getInstance();
     const auto& t = tm.getCurrentTheme();
     EmberColors c;
     c.well = tm.getColor("timelineBed");
-    c.body = t.backgroundPrimary;
+    c.body = Skin::dark() ? t.backgroundSecondary : t.backgroundPrimary; // the new look: a window is one panel, wells cut into it
     c.panel = t.backgroundSecondary;
     c.control = t.surfaceTertiary;
     c.raised = t.surfaceRaised;
@@ -123,7 +134,8 @@ EmberColors emberColors() {
     c.secondary = t.secondary;
     c.selected = tm.getColor("controlSelected");
     c.guide = tm.getColor("controlGuide");
-    c.meter = t.meterSafe;
+    c.meter = panelAccent().value_or(t.meterSafe);
+    c.travel = panelAccent().value_or(t.primary);
     c.warn = t.meterWarn;
     c.gridMajor = t.divider;
     c.gridMinor = t.backgroundSecondary;
@@ -145,9 +157,13 @@ void drawTextRight(NUIRenderer& renderer, const std::string& text, float rightX,
 }
 
 float drawCaps(NUIRenderer& renderer, const std::string& text, float x, float centreY, float size, NUIColor color) {
+    const std::string upper = Skin::label(text);
+    if (Skin::on()) { // small letters need no tracking, and a point more to read as large as the capitals did
+        const float w = renderer.measureText(upper, size + 1.0f).width;
+        renderer.drawTextCentered(upper, textRect(x, centreY, w), size + 1.0f, color);
+        return w;
+    }
     const float tracking = size * 0.12f;
-    std::string upper;
-    for (char raw : text) upper += static_cast<char>(std::toupper(static_cast<unsigned char>(raw)));
     float cursor = 0.0f;
     for (size_t i = 0; i < upper.size(); ++i) {
         // Position from the width of everything before it, so the font's own pair spacing is kept.
@@ -168,6 +184,14 @@ void drawSectionHeader(NUIRenderer& renderer, float x, float y, float width, con
 }
 
 namespace {
+float wellRadius(const NUIRect& r) { return Skin::dark() ? std::min(6.0f, std::min(r.width, r.height) * 0.3f) : Depth::Radius::sharp; }
+
+/// The small dark window a value reads in (new look): sized to its text, never narrower than @p minWidth.
+void valueWell(NUIRenderer& renderer, const NUIPoint& centre, const std::string& text, float size, float minWidth) {
+    if (!Skin::dark() || text.empty()) return;
+    const float w = std::max(minWidth, renderer.measureText(text, size).width + 14.0f);
+    Depth::bed(renderer, {std::round(centre.x - w * 0.5f), std::round(centre.y - 9.0f), w, 18.0f}, 5.0f, Depth::Cut::Slot);
+}
 std::vector<NUIRect>& pendingGlass() {
     static std::vector<NUIRect> wells; // UI thread only, like every draw call
     return wells;
@@ -175,7 +199,8 @@ std::vector<NUIRect>& pendingGlass() {
 } // namespace
 
 void drawWell(NUIRenderer& renderer, const NUIRect& rect) {
-    Depth::bed(renderer, rect, Depth::Radius::sharp, emberColors().well, Depth::Cut::Slot);
+    Depth::bed(renderer, rect, wellRadius(rect), emberColors().well, Depth::Cut::Slot);
+    if (Skin::dark()) return; // a clean dark screen: no reflection over it
     Depth::glassReflection(renderer, rect, Depth::Radius::sharp);
     pendingGlass().push_back(rect);
 }
@@ -201,7 +226,7 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
     const float angle = kKnobStart + v * kKnobSweep;
 
     drawArc(renderer, ctr, r, kKnobStart, kKnobStart + kKnobSweep, g.track, theme.meterBackground); // the sunk ring
-    const NUIColor arc = (disabled || bypassed) ? c.inkOff : lit ? c.primaryHover : c.primary;
+    const NUIColor arc = (disabled || bypassed) ? c.inkOff : lit ? (panelAccent() ? c.travel.lightened(0.12f) : c.primaryHover) : c.travel;
     if (bipolar) {
         drawArc(renderer, ctr, r, kKnobStart + kKnobSweep * 0.5f, angle, g.track + 1.0f, arc);
         // Detent tick above the arc's top-centre.
@@ -225,6 +250,7 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
         renderer.strokeRect(pill, 1.0f, c.primary);
         renderer.drawTextCentered(valueText, pill, 12.0f, c.ink);
     } else {
+        valueWell(renderer, {ctr.x, cell.y + g.disc + 29.0f}, valueText, 12.0f, size == KnobSize::Small ? 40.0f : 52.0f);
         renderer.drawTextCentered(valueText, textRect(cell.x - 4.0f, cell.y + g.disc + 29.0f, g.cell + 8.0f, 16.0f),
                                   12.0f, disabled ? c.inkMuted : c.ink);
     }
@@ -316,6 +342,11 @@ void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string
 void drawToggleButton(NUIRenderer& renderer, const NUIRect& rect, const std::string& label, bool on, bool hovered,
                       bool bypassed) {
     const auto c = emberColors();
+    if (Skin::dark()) { // the new look: a small switch and its name
+        Depth::toggle(renderer, {rect.x + 1.0f, std::round(rect.y + rect.height * 0.5f - 5.5f), 20.0f, 11.0f}, on);
+        drawCaps(renderer, label, rect.x + 27.0f, rect.y + rect.height * 0.5f, 11.0f, (on || hovered) && !bypassed ? c.ink : c.inkSoft);
+        return;
+    }
     // A key (Design Spec, Key toggle): flat at rest, sunk while engaged; never an outline.
     if (on)
         Depth::bed(renderer, rect, Depth::Radius::button(rect.height), Depth::Cut::Deep);
@@ -331,9 +362,10 @@ void drawPushButton(NUIRenderer& renderer, const NUIRect& rect, const std::strin
     const auto c = emberColors();
     // A soft pill in a dense row (Design Spec, Button): surfaceTertiary, lightening one step on hover, no edge.
     auto& tm = NUIThemeManager::getInstance();
-    renderer.fillRoundedRect(rect, Depth::Radius::button(rect.height),
+    if (Skin::dark()) Depth::key(renderer, rect, 6.0f, hovered);
+    else renderer.fillRoundedRect(rect, Depth::Radius::button(rect.height),
                              hovered ? tm.getColor("surfaceRaised") : tm.getColor("surfaceTertiary"));
-    renderer.drawTextCentered(label, rect, 12.0f, hovered ? c.ink : c.inkSoft);
+    renderer.drawTextCentered(label, rect, 12.0f, hovered || Skin::dark() ? c.ink : c.inkSoft);
 }
 
 EmberSliderGeometry emberSliderGeometry(const NUIRect& rect, float labelWidth) {
@@ -353,7 +385,7 @@ void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidt
     // Design Spec, Slider (locked): a sunk slot, the travel in primary, the fader cap on its side.
     (void)tx;
     const bool live = !bypassed && state != ControlState::Disabled;
-    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, origin, live);
+    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, origin, live, &c.travel);
     Depth::sliderCap(renderer, {g.x0 + (g.x1 - g.x0) * v, cy}, state == ControlState::Drag);
     if (state == ControlState::Drag) {
         const float w = renderer.measureText(valueText, 12.0f).width + 16.0f;
@@ -362,7 +394,11 @@ void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidt
         renderer.strokeRect(pill, 1.0f, c.primary);
         renderer.drawTextCentered(valueText, pill, 12.0f, c.ink);
     } else {
-        drawTextRight(renderer, valueText, rect.right(), cy, 12.0f, c.ink);
+        if (Skin::dark()) {
+            const float w = std::min(58.0f, std::max(48.0f, renderer.measureText(valueText, 12.0f).width + 12.0f));
+            valueWell(renderer, {rect.right() - w * 0.5f, cy}, valueText, 12.0f, w);
+            renderer.drawTextCentered(valueText, {rect.right() - w, cy - 9.0f, w, 18.0f}, 12.0f, c.ink);
+        } else drawTextRight(renderer, valueText, rect.right(), cy, 12.0f, c.ink);
     }
 }
 

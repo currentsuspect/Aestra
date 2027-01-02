@@ -171,9 +171,7 @@ void AestraApp::showVersionPicker(float x) {
     const auto entries = VersionPicker::entries(manifest);
     if (!m_windowManager || entries.empty()) return;
     auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-    auto header = std::make_shared<AestraUI::NUIContextMenuItem>("BRANCHES");
-    header->setEnabled(false);
-    menu->addItem(header);
+    menu->addHeader("Branches");
     for (const auto& e : entries) {
         auto item = std::make_shared<AestraUI::NUIContextMenuItem>(e.branch);
         item->setShortcut(e.versionName);

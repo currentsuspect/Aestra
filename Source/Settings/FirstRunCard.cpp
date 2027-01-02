@@ -1,4 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../../AestraUI/Core/NUISkin.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "FirstRunCard.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -172,7 +174,7 @@ void FirstRunCard::onRender(NUIRenderer& renderer) {
     // Muse's sign is the violet dot, the same one its ideas wear on the piano roll's ruler.
     const float headY = m_card.y + kPad;
     renderer.fillCircle({left + 5.0f, headY + 6.0f}, 5.0f, theme.selectionEdge);
-    renderer.drawText("MUSE", {left + 18.0f, renderer.calculateTextY({left, headY, inner, kHeaderH}, 10.0f)}, 10.0f, theme.textMuted);
+    renderer.drawText(Skin::label("MUSE"), {left + 18.0f, renderer.calculateTextY({left, headY, inner, kHeaderH}, 10.0f)}, 10.0f, theme.textMuted);
     if (m_step == Step::Experience || m_step == Step::MakeFirst) {
         const std::string count = m_step == Step::Experience ? "1 OF 2" : "2 OF 2";
         renderer.drawText(count, {right - renderer.measureText(count, 10.0f).width,
@@ -186,7 +188,7 @@ void FirstRunCard::onRender(NUIRenderer& renderer) {
 
     if (m_step == Step::Setup) {
         y = m_rowsY;
-        renderer.drawText("YOUR SETUP", {left, y}, 10.0f, theme.textMuted);
+        renderer.drawText(AestraUI::Skin::label("YOUR SETUP"), {left, y}, 10.0f, theme.textMuted);
         y += 20.0f;
         const std::string starting = m_answers.makeFirst == "beat"     ? "A new beat at 140 BPM"
                                      : m_answers.makeFirst == "record" ? "One audio track, armed"
@@ -221,9 +223,11 @@ void FirstRunCard::onRender(NUIRenderer& renderer) {
             continue;
         }
         const bool lit = item.chosen || focused;
-        renderer.fillRoundedRect(item.rect, 5.0f, lit ? theme.selected : hovered ? theme.surfaceRaised : theme.surfaceTertiary);
+        if (Skin::dark() && lit) Depth::lightKey(renderer, item.rect, 8.0f, hovered);
+        else if (Skin::dark()) Depth::key(renderer, item.rect, 8.0f, hovered);
+        else renderer.fillRoundedRect(item.rect, 5.0f, lit ? theme.selected : hovered ? theme.surfaceRaised : theme.surfaceTertiary);
         const float tx = item.rect.x + 14.0f;
-        const NUIColor ink = lit ? theme.selectedText : theme.textPrimary;
+        const NUIColor ink = lit ? (Skin::dark() ? theme.textOnPrimary : theme.selectedText) : theme.textPrimary;
         if (item.note.empty()) {
             renderer.drawText(item.label, {tx, std::round(renderer.calculateTextY(item.rect, 14.0f))}, 14.0f, ink);
         } else {

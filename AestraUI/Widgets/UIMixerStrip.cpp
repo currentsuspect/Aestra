@@ -67,7 +67,7 @@ constexpr const char* kChannelHint = "Channel\nDouble-click to rename, right-cli
     // Resolve a palette index to a renderer colour (matches UIMixerHeader::colorFromARGB).
     NUIColor trackColorFromIndex(int index)
     {
-        const uint32_t argb = paletteIndexToARGB(index);
+        const uint32_t argb = trackPaintARGB(paletteIndexToARGB(index));
         return NUIColor(((argb >> 16) & 0xFF) / 255.0f,
                         ((argb >> 8) & 0xFF) / 255.0f,
                         (argb & 0xFF) / 255.0f,
@@ -176,9 +176,8 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
         auto* channel = m_viewModel->getChannelById(m_channelId);
         if (!channel) return;
         channel->trackColorIndex = index;
-        if (channel->channel) {
-            channel->channel->setTrackColorIndex(index);
-        }
+        if (onColorPicked && m_channelId != 0) onColorPicked(m_channelId, index);
+        else if (channel->channel) channel->channel->setTrackColorIndex(index);
         invalidateStaticCache();
     };
     addChild(m_header);
@@ -380,6 +379,7 @@ void UIMixerStrip::cacheThemeColors()
     
     // Strips are layered surfaces, not individual floating cards.
     m_stripBg = theme.getColor("mixerStripBg");
+    m_backgroundUnder = theme.getColor("backgroundSecondary");
     
     // Master Border
     m_masterBorder = theme.getColor("border").withAlpha(0.36f);
@@ -566,7 +566,8 @@ void UIMixerStrip::renderWash(NUIRenderer& renderer, const NUIRect& bounds)
     const NUIColor tc = m_channelId == 0 ? theme.getColor("borderStrong")
                         : m_trackColorIndex >= 0 ? trackColorFromIndex(m_trackColorIndex) : theme.getColor("accentPrimary");
     const float h = StripWash::markHeight(bounds.height);
-    if (h > 0.0f) renderer.fillRect({bounds.x, bounds.y, bounds.width, h}, tc);
+    if (h > 0.0f && Skin::dark()) renderer.fillRect({bounds.x + 7.0f, bounds.y + 1.0f, bounds.width - 14.0f, h}, tc); // between the round corners
+    else if (h > 0.0f) renderer.fillRect({bounds.x, bounds.y, bounds.width, h}, tc);
 }
 
 void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
@@ -581,13 +582,15 @@ void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
     const NUIColor warnColor = theme.getColor("meterWarn");
     const NUIColor clipColor = theme.getColor("meterCrit");
 
-    renderer.fillRoundedRect(card, 5.0f, theme.getColor("buttonBgDefault").withAlpha(0.55f));
+    if (Skin::dark()) Depth::bed(renderer, card, 6.0f);
+    else renderer.fillRoundedRect(card, 5.0f, theme.getColor("buttonBgDefault").withAlpha(0.55f));
 
     constexpr const char* kSilence = "\xE2\x88\x92\xE2\x88\x9E"; // minus infinity
     char buf[32];
     int row = 0;
     // One line per reading: the label on the left, the value (sign always kept) on the right, in LU or dB.
-    auto line = [&](const char* label, const char* shortLabel, const std::string& value, const char* unit, const NUIColor& color) {
+    auto line = [&](const char* fullName, const char* shortName, const std::string& value, const char* unit, const NUIColor& color) {
+        const std::string label = Skin::label(fullName), shortLabel = Skin::label(shortName);
         const float y = card.y + 4.0f + static_cast<float>(row++) * MASTER_ROW_H;
         const NUIRect labelRect{card.x + 7.0f, y, card.width * 0.5f, MASTER_ROW_H};
         const NUIRect valueRect{card.x + card.width * 0.38f, y, card.width * 0.62f - 7.0f, MASTER_ROW_H};
@@ -720,6 +723,7 @@ void UIMixerStrip::onUpdate(double deltaTime)
             if (m_channelId != 0 && channel->trackColorIndex >= 0) {
                 const NUIColor accent = trackColorFromIndex(channel->trackColorIndex);
                 if (m_fader) m_fader->setAccentColor(accent);
+                if (m_meter) m_meter->setTint(accent);
             }
         }
         m_header->setTrackColorIndex(channel->trackColorIndex);
@@ -860,12 +864,16 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
     // Mixer redesign (owner, 13 Dec 2026): strips are flat and sit edge to edge, set apart by one hairline, not by a
     // gap, a radius or a shadow. A selected strip's name plate is the solid highlight over a tinted body; the
     // colour line on top stays the track's, so selection never hides which track it is.
-    renderer.fillRect(bounds, selected ? m_selectedTint : m_stripBg);
-    if (selected && m_header) {
+    const bool skinned = Skin::dark(); // the new look: a strip is a card, the selected one lighter with a ring
+    if (skinned) {
+        renderer.fillRect(bounds, m_backgroundUnder);
+        Depth::card(renderer, {bounds.x + 1.5f, bounds.y + 1.0f, bounds.width - 3.0f, bounds.height - 3.0f}, 7.0f, selected);
+    } else renderer.fillRect(bounds, selected ? m_selectedTint : m_stripBg);
+    if (selected && m_header && !skinned) {
         const auto plate = m_header->getBounds();
         renderer.fillRect({bounds.x, bounds.y, bounds.width, plate.bottom() - bounds.y}, NUIThemeManager::getInstance().getColor("primary"));
     }
-    renderer.fillRect({bounds.right() - 1.0f, bounds.y, 1.0f, bounds.height}, m_hairline);
+    if (!skinned) renderer.fillRect({bounds.right() - 1.0f, bounds.y, 1.0f, bounds.height}, m_hairline);
     renderWash(renderer, bounds);
 
     // While dragging, render live (no caching) so interactive controls update every frame.

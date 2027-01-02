@@ -4,6 +4,7 @@
 #include "NUIRenderer.h"
 #include "Plugin/AestraVerb.h"
 #include "PluginEditorKit.h"
+#include "../Core/NUISkin.h"
 
 #include <algorithm>
 #include <cmath>
@@ -140,7 +141,7 @@ void AestraVerbEditor::drawContent(NUIRenderer& renderer, const NUIRect& content
                                 mouse && m_freeze.contains(*mouse), bypassed);
     drawRoom(renderer, bypassed);
     EditorKit::drawLegend(renderer, m_freeze.x - 16.0f, m_freeze.y + 12.0f,
-                          {{c.inkSoft, "Your sound"}, {c.meter, "The room answering"}});
+                          {{Skin::dark() ? c.meter : c.inkSoft, "Your sound"}, {Skin::dark() ? c.inkSoft : c.meter, "The room answering"}});
 
     // A synced predelay greys the free one, which still shows the time in effect.
     m_space.setEnabled(Verb::kPredelayMs, !synced);

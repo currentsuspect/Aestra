@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UpdateNotifier.h"
+#include "OpenInBrowser.h"
 
 #include "AestraLog.h"
 #include "AestraJSON.h"
@@ -77,15 +78,7 @@ UpdateInstallMode UpdateNotifier::installMode() const {
 void UpdateNotifier::openDownloadPage() {
     const std::string url = manualDownloadUrl();
     Log::info("[Update] manual download: opening " + url);
-#ifdef _WIN32
-    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#elif defined(__APPLE__)
-    if (std::system(("open '" + url + "' >/dev/null 2>&1 &").c_str()) != 0) Log::warning("[Update] could not open the browser");
-#else
-    // The AppImage runtime puts its own folders first on the library path; the browser must not inherit them.
-    if (std::system(("env -u LD_LIBRARY_PATH xdg-open '" + url + "' >/dev/null 2>&1 &").c_str()) != 0)
-        Log::warning("[Update] could not open the browser");
-#endif
+    openInBrowser(url);
 }
 
 std::string UpdateNotifier::currentVersion() { return AESTRA_UPDATE_VERSION_STRING; }

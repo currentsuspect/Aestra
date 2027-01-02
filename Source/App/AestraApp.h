@@ -45,6 +45,7 @@
 #include "../Core/VersionEdits.h"
 #include "../Panels/AuditionBounceTile.h"
 namespace Aestra {
+struct ReportDetails;
 enum class RecoveryResponse;
 enum class DialogResponse;
 class RecoveryDialog;
@@ -374,6 +375,7 @@ private:
     void watchAudioDevice();
     void showAudioNotice(const Aestra::AudioDeviceNotice& notice);
     void soundStarted(); // after a stop or a failed start: the status, and an end to "No sound"
+    Aestra::ReportDetails collectReportDetails() const;
     std::string reportDetails() const; // the computer, for a bug report (AestraAppReportDetails.cpp)
     void logReportDetails() const;
     void logComputer() const; // what is known before the window: a start that fails at the window has it in its log too

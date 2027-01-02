@@ -1,4 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
+#include "ColorRow.h"
 #include "UIMixerHeader.h"
 
 #include "NUIThemeSystem.h"
@@ -24,7 +26,7 @@ void UIMixerHeader::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     m_text = theme.getColor("textPrimary");
     m_textSecondary = theme.getColor("textSecondary");
-    m_selectedText = theme.getColor("textOnPrimary"); // on the solid name plate (owner, 22 Dec 2026)
+    m_selectedText = theme.getColor(Skin::dark() ? "textPrimary" : "textOnPrimary"); // the new look selects with a lighter card; // on the solid name plate (owner, 22 Dec 2026)
 }
 
 NUIColor UIMixerHeader::colorFromARGB(uint32_t argb)
@@ -112,7 +114,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
     // Design Spec, Mixer (board p-mixer2, locked): no plate. The name is textPrimary, centred, on the strip's Wash
     // (the track's colour fading down from the top); the tag under it is muted.
     const NUIColor ink = m_selected ? m_selectedText : m_text;
-    const NUIColor routeInk = m_selected ? m_selectedText.withAlpha(0.85f) : NUIThemeManager::getInstance().getColor("textMuted");
+    const NUIColor routeInk = m_selected && !Skin::dark() ? m_selectedText.withAlpha(0.85f) : NUIThemeManager::getInstance().getColor("textMuted");
 
     NUIRect textRect{
         bounds.x + (m_compact ? 1.0f : PAD_X),
@@ -133,7 +135,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
         const float stackH = MASTER_NAME_H +
                              (m_route.empty() ? 0.0f : STACK_GAP + MASTER_ROUTE_H);
         const float stackY = textRect.y + std::max(0.0f, (textRect.height - stackH) * 0.5f);
-        renderer.drawTextCentered(m_name,
+        renderer.drawTextCentered(Skin::label(m_name),
                                   {textRect.x, stackY, textRect.width, MASTER_NAME_H},
                                   nameFont,
                                   ink);
@@ -191,7 +193,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
     const NUIPoint at{std::round(nameRect.x + (nameRect.width - renderer.measureText(shown, nameFont).width) * 0.5f),
                       std::round(renderer.calculateTextY(nameRect, nameFont))};
     renderer.drawText(shown, at, nameFont, ink);
-    renderer.drawText(shown, {at.x + 0.5f, at.y}, nameFont, ink);
+    if (!Skin::dark()) renderer.drawText(shown, {at.x + 0.5f, at.y}, nameFont, ink); // the new look's names are not bold
 
     if (!m_route.empty()) {
         NUIRect routeRect{textRect.x, stackY + TRACK_NAME_H + TRACK_GAP, textRect.width, TRACK_ROUTE_H};
@@ -232,27 +234,21 @@ void UIMixerHeader::showMenu(const NUIPoint& at)
     m_colorMenu->clear();
     if (!m_isMaster && onRenameRequested) {
         m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
-        m_colorMenu->addSeparator();
-    }
-
-    for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
-        const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
-        const bool selected = (i == m_colorIndex);
-        m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
-            m_colorIndex = i;
-            m_trackColorArgb = paletteIndexToARGB(i);
-            repaint();
-            if (onColorChanged) onColorChanged(i);
-        });
     }
 
     if (!m_isMaster && onDeleteRequested) {
-        m_colorMenu->addSeparator();
+        if (m_colorMenu->getItemCount() > 0) m_colorMenu->addSeparator();
         auto remove = std::make_shared<NUIContextMenuItem>("Delete channel");
         remove->setDestructive(true);
         remove->setOnClick([this]() { if (onDeleteRequested) onDeleteRequested(); });
         m_colorMenu->addItem(remove);
     }
+    addColorRow(*m_colorMenu, m_colorIndex, [this](int i) {
+        m_colorIndex = i;
+        m_trackColorArgb = paletteIndexToARGB(i);
+        repaint();
+        if (onColorChanged) onColorChanged(i);
+    });
 
     NUIComponent* root = this;
     while (root->getParent()) root = root->getParent();

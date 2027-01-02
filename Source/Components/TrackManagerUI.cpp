@@ -223,7 +223,8 @@ void TrackManagerUI::refreshTracks() {
         const PlaylistLaneID primary = track->primaryLaneId();
         orderedLaneIds.push_back(primary);
         if (!isTrackCollapsed(track->trackId)) {
-            const std::vector<PlaylistLaneID> nested = track->compLaneId.isValid() ? track->takeLanesNewestFirst() : track->laneIds;
+            std::vector<PlaylistLaneID> nested = track->compLaneId.isValid() ? track->takeLanesNewestFirst() : track->laneIds;
+            std::stable_partition(nested.begin(), nested.end(), [&](const auto& id) { const auto* l = playlist.getLane(id); return l && l->soundUnit != 0; }); // sounds, then takes
             for (const auto& owned : nested) {
                 if (owned != primary) {
                     orderedLaneIds.push_back(owned);
@@ -329,6 +330,7 @@ void TrackManagerUI::refreshTracks() {
             if (chosenLane == trackUI->getLaneId()) trackUI->setEditedAutomationTarget(target);
         }
 
+        trackUI->setOnInsertPressed([this](uint32_t channelId, int slot) { if (onTrackInsertPressed) onTrackInsertPressed(channelId, slot); });
         // Pass platform bridge for cursor capture (volume knob)
         trackUI->setPlatformBridge(m_window);
 
@@ -998,7 +1000,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         // unowned lanes are always deletable.
         const uint64_t owningTrackId = lane->trackId;
         const auto* owningTrack = owningTrackId != 0 ? m_trackManager->getTrack(owningTrackId) : nullptr;
-        const bool deletable = owningTrack == nullptr || owningTrack->laneIds.size() > 1;
+        const bool deletable = owningTrack == nullptr || (owningTrack->laneIds.size() > 1 && !onlySoundsWouldStay(*m_trackManager, laneId));
         if (owningTrack) routingChannel = owningTrack->channelId;
         deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete lane");
         deleteLaneItem->setDestructive(true);
@@ -1047,6 +1049,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         menu->addItem(deleteLaneItem);
         if (deleteTrackItem) menu->addItem(deleteTrackItem);
     }
+    if (lane) addTrackColors(*menu, lane->id);
 
     attachAndShowContextMenu(this, menu, position);
 }
@@ -1089,7 +1092,7 @@ void TrackManagerUI::deleteLane(PlaylistLaneID laneId) {
         return;
     }
     const auto* track = lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    if (track && track->laneIds.size() <= 1) {
+    if (track && (track->laneIds.size() <= 1 || onlySoundsWouldStay(*m_trackManager, laneId))) {
         return;
     }
     const auto executeDelete = [this, laneId]() {

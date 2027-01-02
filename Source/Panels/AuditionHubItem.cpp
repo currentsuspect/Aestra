@@ -1,5 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // The Audition hub's page of one mix or reference, and the comparison between a mix and a reference.
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "AuditionHub.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "AuditionFit.h"
@@ -188,16 +190,22 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
     r.setClipRect(f.content);
 
     // The hero: cover, what this is, its name, and the two things you do from here.
-    r.fillRect(p.hero, theme.getColor("selectionTint"));
+    const bool skin = Skin::dark();
+    if (skin) {
+        Depth::panel(r, {p.hero.x + 2.0f, p.hero.y + 4.0f, p.hero.width - 5.0f, p.hero.height - 6.0f}, 8.0f);
+        const float top = p.tabStrip.bottom() + 4.0f, h = f.content.bottom() - 4.0f - top;
+        Depth::panel(r, {f.content.x + 2.0f, top, (withRail ? p.rail.x : f.content.right()) - f.content.x - 5.0f, h}, 8.0f);
+        if (withRail) Depth::panel(r, {p.rail.x + 1.0f, top, f.content.right() - p.rail.x - 4.0f, h}, 8.0f);
+    } else r.fillRect(p.hero, theme.getColor("selectionTint"));
     const bool ref = m_item.kind == AuditionLibrary::Item::Kind::Reference;
     drawCover(r, p.cover, m_item.seed);
     const float tx = p.cover.right() + 32.0f;
-    const std::string kicker = ref ? "REFERENCE" : "MIX \xc2\xb7 VERSION " + m_item.badge.substr(m_item.badge.empty() ? 0 : 1) + " OF " + std::to_string(m_versions.size());
+    const std::string kicker = ref ? Skin::label("REFERENCE") : Skin::label("MIX \xc2\xb7 ") + (skin ? "version " : "VERSION ") + m_item.badge.substr(m_item.badge.empty() ? 0 : 1) + (skin ? " of " : " OF ") + std::to_string(m_versions.size());
     // Everything in the hero is drawn inside the hero, and fitted to the room beside the cover, so a long name or
     // a long reference never runs under the level-match rail.
     const float heroText = std::max(40.0f, p.hero.right() - AuditionHubLayout::kPad - tx);
     r.setClipRect(p.hero);
-    r.drawText(fitText(r, kicker + (m_ref ? " \xc2\xb7 COMPARING WITH " + AuditionLibrary::displayName(*m_ref) : ""), 10.5f, heroText),
+    r.drawText(fitText(r, kicker + (m_ref ? (skin ? " \xc2\xb7 comparing with " : " \xc2\xb7 COMPARING WITH ") + AuditionLibrary::displayName(*m_ref) : ""), 10.5f, heroText),
                {tx, p.cover.y + 4.0f}, 10.5f, violet);
     // The title takes the biggest size it fits at, down to a floor, then is cut with "..." rather than overflow.
     constexpr float kTitleSizes[] = {52.0f, 44.0f, 36.0f, 30.0f, 26.0f};
@@ -210,19 +218,23 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
 
     const bool playingThis = m_engine && m_engine->isPlaying() && m_hasNow && m_now.path == m_item.path;
     const NUIPoint pc{p.play.x + p.play.width * 0.5f, p.play.y + p.play.height * 0.5f};
-    r.fillCircle(pc, 28.0f, theme.getColor("accentPrimary"));
+    const NUIColor playInk = theme.getColor("textOnPrimary");
+    if (skin) Depth::lightKey(r, {pc.x - 28.0f, pc.y - 28.0f, 56.0f, 56.0f}, 28.0f);
+    else r.fillCircle(pc, 28.0f, theme.getColor("accentPrimary"));
     if (playingThis) {
-        r.fillRect({pc.x - 8.0f, pc.y - 9.0f, 5.0f, 18.0f}, NUIColor::white());
-        r.fillRect({pc.x + 3.0f, pc.y - 9.0f, 5.0f, 18.0f}, NUIColor::white());
+        r.fillRect({pc.x - 8.0f, pc.y - 9.0f, 5.0f, 18.0f}, playInk);
+        r.fillRect({pc.x + 3.0f, pc.y - 9.0f, 5.0f, 18.0f}, playInk);
     } else {
         for (int i = 0; i < 14; ++i) {
             const float half = 10.0f * (1.0f - static_cast<float>(i) / 14.0f);
-            r.fillRect({pc.x - 5.0f + static_cast<float>(i), pc.y - half, 1.0f, half * 2.0f}, NUIColor::white());
+            r.fillRect({pc.x - 5.0f + static_cast<float>(i), pc.y - half, 1.0f, half * 2.0f}, playInk);
         }
     }
     const bool hot = m_hoverControl == "compare";
-    r.fillRect(p.compare, hot ? NUIColor::white().withAlpha(0.06f) : NUIColor(0, 0, 0, 0));
-    r.strokeRect(p.compare, 1.0f, m_ref ? kRef.withAlpha(0.9f) : muted.withAlpha(0.6f));
+    if (skin) Depth::key(r, p.compare, 8.0f, hot);
+    else r.fillRect(p.compare, hot ? NUIColor::white().withAlpha(0.06f) : NUIColor(0, 0, 0, 0));
+    if (skin && m_ref) r.strokeRoundedRect(p.compare, 8.0f, 1.0f, kRef.withAlpha(0.9f));
+    else if (!skin) r.strokeRect(p.compare, 1.0f, m_ref ? kRef.withAlpha(0.9f) : muted.withAlpha(0.6f));
     if (m_ref) {
         r.drawText("Comparing with", {p.compare.x + 16.0f, std::round(r.calculateTextY(p.compare, 12.0f))}, 12.0f, muted);
         const float lw = r.measureText("Comparing with ", 12.0f).width;
@@ -233,14 +245,18 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
     }
 
     // The tabs: Overview is the waveform and the numbers below; the others are drawn by renderItemTab.
-    r.fillRect({p.tabStrip.x, p.tabStrip.bottom() - 1.0f, p.tabStrip.width, 1.0f}, rule);
+    if (skin) {
+        const NUIRect a = p.tabs.front(), z = p.tabs.back();
+        Depth::bed(r, {a.x, a.y + 5.0f, z.right() - a.x, a.height - 8.0f}, 8.0f, Depth::Cut::Shallow);
+    } else r.fillRect({p.tabStrip.x, p.tabStrip.bottom() - 1.0f, p.tabStrip.width, 1.0f}, rule);
     for (int i = 0; i < AuditionHubLayout::kTabs; ++i) {
         const auto& t = p.tabs[static_cast<size_t>(i)];
         const bool on = static_cast<int>(m_tab) == i, hover = m_hoverControl == std::string("tab") + std::to_string(i);
         const std::string name = AuditionHubLayout::kTabNames[static_cast<size_t>(i)];
         const float tw = r.measureText(name, 12.0f).width;
+        if (on && skin) Depth::key(r, {t.x + 3.0f, t.y + 8.0f, t.width - 6.0f, t.height - 14.0f}, 6.0f);
         r.drawText(name, {t.x + (t.width - tw) * 0.5f, std::round(r.calculateTextY(t, 12.0f))}, 12.0f, on ? text : (hover ? text.withAlpha(0.85f) : muted));
-        if (on) r.fillRect({t.x + 8.0f, t.bottom() - 2.0f, t.width - 16.0f, 2.0f}, theme.getColor("accentPrimary"));
+        if (on && !skin) r.fillRect({t.x + 8.0f, t.bottom() - 2.0f, t.width - 16.0f, 2.0f}, theme.getColor("accentPrimary"));
     }
     const auto sideIt = m_sides.find(m_item.path);
     const auto* mixSide = sideIt != m_sides.end() ? sideIt->second.get() : nullptr;
@@ -249,7 +265,7 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
         r.setClipRect(f.content);
     } else {
     // The waveform: the mix, filled; the reference over it, as an outline, drawn at the level it is heard at.
-    r.drawText("WAVEFORM", {p.wave.x, p.wave.y - 24.0f}, 9.5f, muted.withAlpha(0.8f));
+    r.drawText(Skin::label("WAVEFORM"), {p.wave.x, p.wave.y - 24.0f}, 9.5f, muted.withAlpha(0.8f));
     float lx = p.wave.x + 78.0f;
     r.fillRect({lx, p.wave.y - 21.0f, 8.0f, 8.0f}, theme.getColor("accentPrimary"));
     r.drawText(fitText(r, ref ? m_item.title : (m_item.badge.empty() ? "Mix" : "Mix " + m_item.badge), 10.5f, 62.0f), {lx + 14.0f, p.wave.y - 24.0f}, 10.5f, violet);
@@ -258,7 +274,8 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
         r.fillRect({lx, p.wave.y - 18.0f, 14.0f, 2.0f}, kRef);
         r.drawText(fitText(r, AuditionLibrary::displayName(*m_ref) + ", level-matched " + signedDb(m_result->referenceGainDb + m_nudgeDb), 10.5f, p.wave.right() - (lx + 20.0f)), {lx + 20.0f, p.wave.y - 24.0f}, 10.5f, kRef);
     }
-    r.fillRect(p.wave, theme.getColor("backgroundSecondary"));
+    if (skin) Depth::bed(r, p.wave, 6.0f, Depth::Cut::Shallow);
+    else r.fillRect(p.wave, theme.getColor("backgroundSecondary"));
     if (!mixSide) {
         r.drawTextCentered(m_sideShared->working.load() > 0 ? "Measuring..." : "Could not read this file", p.wave, 12.0f, muted.withAlpha(0.7f));
     } else {
@@ -295,7 +312,7 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
     }
 
     // The numbers, side by side.
-    r.drawText("COMPARE", {p.table.x, p.table.y}, 9.5f, muted.withAlpha(0.8f));
+    r.drawText(Skin::label("COMPARE"), {p.table.x, p.table.y}, 9.5f, muted.withAlpha(0.8f));
     if (mixSide) {
         const std::string mixHead = ref ? m_item.title : (m_item.badge.empty() ? "Mix" : "Mix " + m_item.badge);
         float col1 = p.table.x + p.table.width * 0.46f, col2 = p.table.x + p.table.width * 0.68f;
@@ -364,11 +381,11 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
 
     // The rail: how the reference is matched to the mix.
     if (withRail) {
-        r.fillRect({p.rail.x, p.rail.y, 1.0f, p.rail.height}, rule);
+        if (!skin) r.fillRect({p.rail.x, p.rail.y, 1.0f, p.rail.height}, rule);
         const float rx = p.rail.x + 24.0f, rw = p.rail.width - 48.0f;
-        r.drawText("LEVEL MATCH", {rx, p.rail.y + 28.0f}, 9.5f, muted.withAlpha(0.8f));
-        const float aw = r.measureText("AUTO", 9.5f).width;
-        r.drawText("AUTO", {rx + rw - aw, p.rail.y + 28.0f}, 9.5f, theme.getColor("accentCyan"));
+        r.drawText(Skin::label("LEVEL MATCH"), {rx, p.rail.y + 28.0f}, 9.5f, muted.withAlpha(0.8f));
+        const float aw = r.measureText(Skin::label("AUTO"), 9.5f).width;
+        r.drawText(Skin::label("AUTO"), {rx + rw - aw, p.rail.y + 28.0f}, 9.5f, theme.getColor("accentCyan"));
         r.drawText(fitText(r, signedDb(m_result->referenceGainDb + m_nudgeDb), 34.0f, rw), {rx, p.rail.y + 56.0f}, 34.0f, kRef);
         r.drawText("on the reference", {rx, p.rail.y + 100.0f}, 11.0f, muted);
         r.drawText("Match by", {rx, p.rail.y + 140.0f}, 11.5f, muted);
@@ -377,11 +394,11 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
         r.drawText("Nudge", {rx, p.rail.y + 176.0f}, 11.5f, muted);
         const NUIRect minus{rx + rw - 90.0f, p.rail.y + 168.0f, 42.0f, 28.0f}, plus{rx + rw - 42.0f, p.rail.y + 168.0f, 42.0f, 28.0f};
         for (const auto& b : {std::make_pair(minus, std::string("-0.5")), std::make_pair(plus, std::string("+0.5"))}) {
-            r.fillRect(b.first, theme.getColor("surfaceTertiary"));
+            Depth::button(r, b.first, false, theme.getColor("surfaceTertiary"));
             const float tw = r.measureText(b.second, 11.0f).width;
             r.drawText(b.second, {b.first.x + (b.first.width - tw) * 0.5f, std::round(r.calculateTextY(b.first, 11.0f))}, 11.0f, text);
         }
-        r.drawText("SWITCH", {rx, p.rail.y + 232.0f}, 9.5f, muted.withAlpha(0.8f));
+        r.drawText(Skin::label("SWITCH"), {rx, p.rail.y + 232.0f}, 9.5f, muted.withAlpha(0.8f));
         r.drawText("Same position, no gap", {rx, p.rail.y + 256.0f}, 11.5f, muted);
         r.drawText(fitText(r, "A and B run together;", 10.0f, rw), {rx, p.rail.y + 276.0f}, 10.0f, muted.withAlpha(0.7f)); // two lines: one overran the rail
         r.drawText(fitText(r, "a switch is a short ramp", 10.0f, rw), {rx, p.rail.y + 292.0f}, 10.0f, muted.withAlpha(0.7f));

@@ -4,6 +4,8 @@
 #include "NUIRenderer.h"
 #include "NUITextInput.h"
 #include "NUIThemeSystem.h"
+#include "../Graphics/NUIDepth.h"
+#include "../Core/NUISkin.h"
 
 #include <algorithm>
 #include <cctype>
@@ -273,15 +275,19 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
         renderer.drawLine({ax, cy + 1.5f}, {ax + 3.0f, cy - 1.5f}, 1.3f, ink);
     } else {
     // Sharp: a flat fill, no outline until it is open (then an accent edge says so).
-    renderer.fillRect(m_triggerBounds, isHovered() ? triggerBackground.lightened(0.05f) : triggerBackground);
-    if (m_open) renderer.strokeRect(m_triggerBounds, 1.0f, accentEdge);
+    const bool skin = Skin::dark();
+    if (skin && m_open) Depth::bed(renderer, m_triggerBounds, 7.0f);
+    else if (skin) Depth::key(renderer, m_triggerBounds, 7.0f, isHovered());
+    else renderer.fillRect(m_triggerBounds, isHovered() ? triggerBackground.lightened(0.05f) : triggerBackground);
+    if (m_open && !skin) renderer.strokeRect(m_triggerBounds, 1.0f, accentEdge);
 
     if (m_compactChipStyle) {
         // A small chip: the route's colour swatch, its name, a chevron. The same idea as the route chips in the
         // Arsenal rows. The caption ("OUT") belongs to whoever places the chip.
         const float cy = m_triggerBounds.y + m_triggerBounds.height * 0.5f;
         const NUIColor swatch = (selected && selected->colorArgb != 0) ? colorFromArgb(selected->colorArgb) : textSecondary;
-        renderer.fillRect({m_triggerBounds.x + 8.0f, cy - 7.0f, 4.0f, 14.0f}, swatch);
+        if (skin) renderer.fillRoundedRect({m_triggerBounds.x + 8.0f, cy - 7.0f, 4.0f, 14.0f}, 2.0f, swatch);
+        else renderer.fillRect({m_triggerBounds.x + 8.0f, cy - 7.0f, 4.0f, 14.0f}, swatch);
         const float nameX = m_triggerBounds.x + 20.0f;
         const float maxNameWidth = std::max(0.0f, (m_triggerBounds.right() - 22.0f - 6.0f) - nameX);
         std::string displayName = name;
@@ -297,10 +303,11 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
         renderer.drawLine({ax, cy + 2.0f}, {ax + 3.5f, cy - 1.5f}, 1.4f, textSecondary);
     } else {
         const NUIRect badge{m_triggerBounds.x + 7.0f, m_triggerBounds.y + 5.0f, 29.0f, m_triggerBounds.height - 10.0f};
-        renderer.fillRect(badge, theme.getColor("selectionTint"));
+        if (skin) Depth::bed(renderer, badge, 5.0f);
+        else renderer.fillRect(badge, theme.getColor("selectionTint"));
         renderer.drawTextCentered(number, badge, 10.0f, accentText);
         renderer.drawText(name, {m_triggerBounds.x + 44.0f, m_triggerBounds.y + 8.0f}, 12.0f, textPrimary);
-        renderer.drawText("FIND", {m_triggerBounds.right() - 39.0f, m_triggerBounds.y + 9.0f}, 9.0f, textSecondary);
+        renderer.drawText(Skin::label("FIND"), {m_triggerBounds.right() - 39.0f, m_triggerBounds.y + 9.0f}, 9.0f, textSecondary);
     }
     }
 
@@ -329,8 +336,13 @@ void UIMixerRoutePicker::renderPopupOverlay(NUIRenderer& renderer) {
 
     const auto popupBackground = theme.getColor("backgroundPrimary");
     const auto rowHover = theme.getColor("buttonBgHover").withAlpha(0.86f);
-    renderer.fillRect(m_popupBounds, popupBackground);
-    renderer.strokeRect(m_popupBounds, 1.0f, border.withAlpha(0.85f));
+    const bool skin = Skin::dark();
+    if (skin) {
+        Depth::floatingCard(renderer, m_popupBounds, 10.0f, theme.getColor("backgroundSecondary"));
+    } else {
+        renderer.fillRect(m_popupBounds, popupBackground);
+        renderer.strokeRect(m_popupBounds, 1.0f, border.withAlpha(0.85f));
+    }
 
     renderer.fillRect({m_popupBounds.x + 1.0f, m_popupBounds.y + kSearchHeight, m_popupBounds.width - 2.0f, 1.0f},
                       border.withAlpha(0.55f));
@@ -345,20 +357,24 @@ void UIMixerRoutePicker::renderPopupOverlay(NUIRenderer& renderer) {
         const float rowY = listBounds.y + visibleRow * kRowHeight;
         const NUIRect rowBounds{listBounds.x, rowY, listBounds.width, kRowHeight};
         const bool isSelected = route.id == m_selectedRouteId;
-        if (visibleRow == m_hoveredVisibleRow || isSelected)
+        if (skin) Depth::listRow(renderer, {rowBounds.x + 4.0f, rowBounds.y, rowBounds.width - 8.0f, rowBounds.height}, isSelected, visibleRow == m_hoveredVisibleRow);
+        else if (visibleRow == m_hoveredVisibleRow || isSelected)
             renderer.fillRect(rowBounds, isSelected ? theme.getColor("selectionFill") : rowHover);
 
         const NUIRect numberBounds{rowBounds.x + 9.0f, rowBounds.y + 7.0f, 31.0f, rowBounds.height - 14.0f};
-        renderer.fillRect(numberBounds, theme.getColor(isSelected ? "selected" : "selectionTint"));
+        if (skin) Depth::bed(renderer, numberBounds, 5.0f);
+        else renderer.fillRect(numberBounds, theme.getColor(isSelected ? "selected" : "selectionTint"));
         renderer.drawTextCentered(routeNumberLabel(route), numberBounds, 10.0f,
                                   isSelected ? theme.getColor("selectedText") : textSecondary);
 
         if (route.colorArgb != 0) {
-            renderer.fillRect({rowBounds.x + 49.0f, rowBounds.y + 14.0f, 8.0f, 8.0f}, colorFromArgb(route.colorArgb));
+            const NUIRect dot{rowBounds.x + 49.0f, rowBounds.y + 14.0f, 8.0f, 8.0f};
+            if (skin) renderer.fillRoundedRect(dot, 3.0f, colorFromArgb(route.colorArgb));
+            else renderer.fillRect(dot, colorFromArgb(route.colorArgb));
         }
         renderer.drawText(route.name, {rowBounds.x + 65.0f, rowBounds.y + 10.0f}, 12.0f, textPrimary);
         if (isSelected)
-            renderer.drawText("ROUTED", {rowBounds.right() - 53.0f, rowBounds.y + 11.0f}, 9.0f, accentText);
+            renderer.drawText(Skin::label("ROUTED"), {rowBounds.right() - 53.0f, rowBounds.y + 11.0f}, 9.0f, accentText);
     }
     renderer.clearClipRect();
 

@@ -6,6 +6,7 @@
 #include "Commands/CreateLaneCommand.h"
 #include "Commands/MoveClipCommand.h"
 #include "Commands/SetLaneMuteSoloCommand.h"
+#include "Commands/SetLaneSoundCommand.h"
 #include "Models/TrackManager.h"
 
 #include <memory>
@@ -26,6 +27,7 @@ inline PlaylistLaneID moveClipToNewLane(TrackManager& manager, const ClipInstanc
     if (!track || track->compLaneId.isValid()) return {};
     const uint64_t trackId = from->trackId;
     const double startBeat = clip->startBeat;
+    const UnitID sound = from->soundUnit; // a sound's lane follows its track's M and S, so the new one must too
     const bool muted = from->muted, solo = from->solo; // the clip must sound, or stay silent, as it did
 
     auto create = std::make_shared<CreateLaneCommand>(playlist, name);
@@ -37,6 +39,7 @@ inline PlaylistLaneID moveClipToNewLane(TrackManager& manager, const ClipInstanc
     auto move = std::make_shared<MoveClipCommand>(playlist, clipId, startBeat, laneId);
     move->execute();
     std::vector<std::shared_ptr<ICommand>> flags;
+    if (sound != 0) flags.push_back(std::make_shared<SetLaneSoundCommand>(playlist, laneId, sound, false));
     if (muted) flags.push_back(std::make_shared<SetLaneMuteSoloCommand>(manager, laneId, LaneFlag::Mute, true));
     if (solo) flags.push_back(std::make_shared<SetLaneMuteSoloCommand>(manager, laneId, LaneFlag::Solo, true));
     for (const auto& flag : flags) flag->execute();

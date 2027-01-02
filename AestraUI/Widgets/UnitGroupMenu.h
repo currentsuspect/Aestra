@@ -4,11 +4,16 @@
 // The unit row's "Move to Synth / Move to Drums" item (#1400, FD-96): the first group is a guess from the sample's
 // name, and the user corrects it here, one undo step. Audio units have nothing to move between.
 
+#include "Commands/SetColorCommand.h"
 #include "Commands/SetUnitGroupCommand.h"
+#include "ColorRow.h"
 #include "NUIContextMenu.h"
+#include "TrackColorPalette.h"
 
+#include <algorithm>
 #include <functional>
 #include <memory>
+#include <vector>
 
 namespace AestraUI {
 
@@ -38,6 +43,31 @@ inline bool moveUnitToDroppedGroup(Aestra::Audio::TrackManager& tracks, Aestra::
     if (group != UnitGroup::Synth && group != UnitGroup::Drums) return false;
     tracks.getCommandHistory().pushAndExecute(std::make_shared<SetUnitGroupCommand>(tracks, unitId, group));
     return true;
+}
+
+/// The palette at the foot of a sound's menu. A sound on a channel wears that channel's colour, so the channel gets it too;
+/// on one of several selected sounds it colours them all. One undo step.
+inline void addSoundColors(NUIContextMenu& menu, const std::shared_ptr<Aestra::Audio::TrackManager>& tracks,
+                           std::vector<Aestra::Audio::UnitID> selected, Aestra::Audio::UnitID unitId) {
+    using namespace Aestra::Audio;
+    const auto* unit = tracks ? tracks->getUnitManager().getUnit(unitId) : nullptr;
+    if (!unit) return;
+    if (std::find(selected.begin(), selected.end(), unitId) == selected.end()) selected = {unitId};
+    const auto* channel = unit->targetMixerChannelId != 0 ? tracks->getChannelById(unit->targetMixerChannelId) : nullptr;
+    const int current = channel && channel->getTrackColorIndex() >= 0 ? channel->getTrackColorIndex() : nearestPaletteIndex(unit->color);
+    addColorRow(menu, current, [tracks, selected](int index) {
+        auto color = std::make_shared<SetColorCommand>(*tracks, index, paletteIndexToARGB(index));
+        std::vector<uint32_t> channels; // several sounds can share one
+        for (const UnitID id : selected) {
+            const auto* u = tracks->getUnitManager().getUnit(id);
+            if (!u) continue;
+            color->unit(id);
+            if (std::find(channels.begin(), channels.end(), u->targetMixerChannelId) == channels.end()) channels.push_back(u->targetMixerChannelId);
+        }
+        for (const uint32_t id : channels)
+            if (id != 0) color->channel(id); // not the master: its colour is not this sound's
+        tracks->getCommandHistory().pushAndExecute(color);
+    });
 }
 
 } // namespace AestraUI

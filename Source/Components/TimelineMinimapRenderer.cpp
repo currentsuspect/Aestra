@@ -1,6 +1,7 @@
 // ¶¸ 2025 Aestra Studios ƒ?" All Rights Reserved. Licensed for personal & educational use only.
 #include "TimelineMinimapRenderer.h"
 
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Widgets/TrackColorPalette.h"
@@ -80,7 +81,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     renderer.fillRect(b, colors.glassFill);
 
     // Corner separator (matches the ruler corner boundary).
-    if (!layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
+    if (!Skin::dark() && !layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
         renderer.drawLine(NUIPoint(layout.cornerRect.right(), b.y), NUIPoint(layout.cornerRect.right(), b.bottom()),
                           1.0f, colors.cornerSeparator);
     }
@@ -103,6 +104,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
 
     const NUIRect map = layout.mapRect;
     if (map.isEmpty()) return;
+    if (Skin::dark()) renderer.fillRect({map.x, b.y, b.right() - map.x, b.height}, NUIThemeManager::getInstance().getColor("timelineBed"));
 
     NUIRect viewportRect;
     bool hasViewportRect = false;
@@ -235,7 +237,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  // fallback when the timeline supplied none (a lane with no clips yet).
                  const bool known = model.laneColors && i < model.laneColorCount && model.laneColors[i].a > 0.0f;
                  const NUIColor laneColour = known ? model.laneColors[i]
-                                                   : NUIColor::fromARGB(paletteIndexToARGB(assignablePaletteIndex(i)));
+                                                   : NUIColor::fromARGB(trackPaintARGB(paletteIndexToARGB(assignablePaletteIndex(i))));
                  // A lane with no row on the timeline (a collapsed track's takes) still sounds, so it
                  // stays on the map — but as ghost ink. At 2-3 px the alpha alone would not carry the
                  // difference, so the dash pattern and the half-height tick do the work: a visible
@@ -317,6 +319,13 @@ void TimelineMinimapRenderer::drawViewFrame(NUIRenderer& renderer, const NUIRect
 {
     const float x0 = std::round(left);
     const float x1 = std::max(x0 + 5.0f, std::round(right));
+    if (Skin::dark()) { // one rounded frame; a side being dragged still lights up
+        const NUIRect frame(x0, row.y, x1 - x0, row.height);
+        const bool held = leftSide.r != colors.viewHandle.r || rightSide.r != colors.viewHandle.r;
+        renderer.fillRoundedRect(frame, 4.0f, colors.viewHandle.withAlpha(0.06f));
+        renderer.strokeRoundedRect(frame, 4.0f, 1.2f, held ? colors.text : colors.viewHandle);
+        return;
+    }
     renderer.fillRect(NUIRect(x0, row.y, x1 - x0, 1.0f), colors.viewOutline);
     renderer.fillRect(NUIRect(x0, row.bottom() - 1.0f, x1 - x0, 1.0f), colors.viewOutline);
     renderer.fillRect(NUIRect(x0, row.y, 2.0f, row.height), leftSide);

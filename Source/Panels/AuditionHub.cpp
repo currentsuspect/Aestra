@@ -1,4 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "AuditionHub.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "AuditionFit.h"
@@ -319,17 +321,23 @@ void AuditionHub::onRender(NUIRenderer& r) {
 
 void AuditionHub::renderNav(NUIRenderer& r, const AuditionHubLayout::Frame& f) {
     auto& theme = NUIThemeManager::getInstance();
-    r.fillRect(f.nav, theme.getColor("backgroundPrimary")); // the sidebar is the bed; the open page is a card on it
-    r.fillRect({f.nav.right() - 1.0f, f.nav.y, 1.0f, f.nav.height}, theme.getColor("borderSubtle"));
+    const bool skin = Skin::dark();
+    if (skin) Depth::panel(r, {f.nav.x + 3.0f, f.nav.y + 4.0f, f.nav.width - 6.0f, f.nav.height - 8.0f}, 8.0f);
+    else {
+        r.fillRect(f.nav, theme.getColor("backgroundPrimary")); // the sidebar is the bed; the open page is a card on it
+        r.fillRect({f.nav.right() - 1.0f, f.nav.y, 1.0f, f.nav.height}, theme.getColor("borderSubtle"));
+    }
     r.drawText("Audition", {f.nav.x + 24.0f, f.nav.y + 26.0f}, 20.0f, theme.getColor("textPrimary"));
     for (int i = 0; i < AuditionHubLayout::kPages; ++i) {
         const NUIRect& rect = f.navItems[static_cast<size_t>(i)];
         const bool active = static_cast<int>(m_page) == i;
-        if (active) r.fillRect(rect, theme.getColor("backgroundSecondary"));
+        if (active && skin) Depth::key(r, {rect.x + 2.0f, rect.y + 2.0f, rect.width - 4.0f, rect.height - 4.0f}, 7.0f);
+        else if (active) r.fillRect(rect, theme.getColor("backgroundSecondary"));
+        else if (m_hoverNav == i && skin) r.fillRoundedRect({rect.x + 2.0f, rect.y + 2.0f, rect.width - 4.0f, rect.height - 4.0f}, 7.0f, theme.getColor("surfaceTertiary"));
         else if (m_hoverNav == i) r.fillRect(rect, theme.getColor("surfaceTertiary"));
         r.drawText(pageName(static_cast<Page>(i)), {rect.x + 20.0f, std::round(r.calculateTextY(rect, 13.0f))}, 13.0f,
                    active ? theme.getColor("textPrimary") : theme.getColor("textSecondary"));
-        if (active) r.fillRect({rect.x, rect.y + 6.0f, 3.0f, rect.height - 12.0f}, theme.getColor("accentPrimary"));
+        if (active && !skin) r.fillRect({rect.x, rect.y + 6.0f, 3.0f, rect.height - 12.0f}, theme.getColor("accentPrimary"));
     }
 }
 
@@ -338,6 +346,7 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
     const NUIColor text = theme.getColor("textPrimary"), muted = theme.getColor("textSecondary"), rule = theme.getColor("borderSubtle");
     const NUIRect content = f.content;
     r.setClipRect(content);
+    if (Skin::dark()) Depth::panel(r, {content.x + 2.0f, content.y + 4.0f, content.width - 5.0f, content.height - 8.0f}, 8.0f);
 
     // The heading, and a search box on the pages where you look for something.
     const std::string heading = m_page == Page::Home ? "Listen" : m_page == Page::Project ? (m_projectName.empty() ? "This project" : m_projectName)
@@ -345,8 +354,10 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
     r.drawText(heading, {content.x + AuditionHubLayout::kPad, content.y + 26.0f - m_scroll}, 34.0f, text);
     if (m_page == Page::Home || m_page == Page::Search) {
         const NUIRect box{content.right() - AuditionHubLayout::kPad - 320.0f, content.y + 34.0f, 320.0f, 36.0f};
-        r.fillRect(box, theme.getColor("surfaceTertiary"));
-        if (m_page == Page::Search) r.strokeRect(box, 1.0f, theme.getColor("selectionEdge"));
+        if (Skin::dark()) Depth::bed(r, box, 8.0f, Depth::Cut::Shallow);
+        else r.fillRect(box, theme.getColor("surfaceTertiary"));
+        if (m_page == Page::Search && Skin::dark()) r.strokeRoundedRect(box, 8.0f, 1.0f, theme.getColor("selectionEdge"));
+        else if (m_page == Page::Search) r.strokeRect(box, 1.0f, theme.getColor("selectionEdge"));
         const std::string shown = m_search.empty() ? "Search bounces, references" : m_search + (m_page == Page::Search ? "|" : "");
         r.drawText(shown, {box.x + 14.0f, std::round(r.calculateTextY(box, 12.0f))}, 12.0f, m_search.empty() ? muted.withAlpha(0.7f) : text);
     }
@@ -380,7 +391,7 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
                     r.fillCircle(c, 18.0f, theme.getColor("accentPrimary"));
                     for (int col = 0; col < 9; ++col) {
                         const float half = 7.0f * (1.0f - static_cast<float>(col) / 9.0f);
-                        r.fillRect({c.x - 3.0f + static_cast<float>(col), c.y - half, 1.0f, half * 2.0f}, NUIColor::white());
+                        r.fillRect({c.x - 3.0f + static_cast<float>(col), c.y - half, 1.0f, half * 2.0f}, theme.getColor("textOnPrimary"));
                     }
                 }
                 r.drawText(fitText(r, tile.item.title, 13.0f, cover.width), {cover.x, cover.bottom() + 10.0f}, 13.0f, text);
@@ -388,8 +399,8 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
                 if (!tile.item.badge.empty()) {
                     const bool ref = tile.item.kind == AuditionLibrary::Item::Kind::Reference;
                     const float bw = r.measureText(tile.item.badge, 9.5f).width + 12.0f;
-                    r.fillRect({x, cover.bottom() + 30.0f, bw, 15.0f}, ref ? theme.getColor("warning") : theme.getColor("accentPrimary"));
-                    r.drawText(tile.item.badge, {x + 6.0f, cover.bottom() + 32.0f}, 9.5f, ref ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white());
+                    r.fillRoundedRect({x, cover.bottom() + 30.0f, bw, 15.0f}, Skin::dark() ? 5.0f : 0.0f, ref ? theme.getColor("warning") : theme.getColor("accentPrimary"));
+                    r.drawText(tile.item.badge, {x + 6.0f, cover.bottom() + 32.0f}, 9.5f, ref ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : theme.getColor("textOnPrimary"));
                     x += bw + 8.0f;
                 }
                 r.drawText(fitText(r, tile.item.subtitle, 11.0f, cover.right() - x), {x, cover.bottom() + 31.0f}, 11.0f, muted);
@@ -456,8 +467,12 @@ void AuditionHub::renderBounceFill(NUIRenderer& r, const NUIRect& cover) {
 void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f) {
     auto& theme = NUIThemeManager::getInstance();
     const NUIColor text = theme.getColor("textPrimary"), muted = theme.getColor("textSecondary"), rule = theme.getColor("borderSubtle");
-    r.fillRect(f.player, theme.getColor("backgroundSecondary"));
-    r.fillRect({f.player.x, f.player.y, f.player.width, 1.0f}, rule);
+    const bool skin = Skin::dark();
+    if (skin) Depth::panel(r, {f.player.x + 3.0f, f.player.y, f.player.width - 6.0f, f.player.height - 3.0f}, 8.0f);
+    else {
+        r.fillRect(f.player, theme.getColor("backgroundSecondary"));
+        r.fillRect({f.player.x, f.player.y, f.player.width, 1.0f}, rule);
+    }
 
     // What is loaded: the item chosen here, else whatever the queue is playing.
     std::string title = "Nothing playing", sub, badge;
@@ -476,10 +491,10 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     r.drawText(fitText(r, title, 13.0f, f.transportPrev.x - 20.0f - (f.cover.right() + 14.0f)), {f.cover.right() + 14.0f, f.cover.y + 8.0f}, 13.0f, text);
     float x = f.cover.right() + 14.0f;
     if (!badge.empty()) {
-        const std::string label = ref ? badge : "MIX " + badge;
+        const std::string label = ref ? badge : Skin::label("MIX") + " " + badge;
         const float bw = r.measureText(label, 9.5f).width + 12.0f;
-        r.fillRect({x, f.cover.y + 30.0f, bw, 15.0f}, ref ? theme.getColor("warning") : theme.getColor("accentPrimary"));
-        r.drawText(label, {x + 6.0f, f.cover.y + 32.0f}, 9.5f, ref ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white());
+        r.fillRoundedRect({x, f.cover.y + 30.0f, bw, 15.0f}, Skin::dark() ? 5.0f : 0.0f, ref ? theme.getColor("warning") : theme.getColor("accentPrimary"));
+        r.drawText(label, {x + 6.0f, f.cover.y + 32.0f}, 9.5f, ref ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : theme.getColor("textOnPrimary"));
         x += bw + 8.0f;
     }
     r.setClipRect({x, f.player.y, std::max(0.0f, f.transportPrev.x - x - 20.0f), f.player.height});
@@ -490,7 +505,9 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     const bool playing = m_engine && m_engine->isPlaying();
     const auto glyphBar = [&](const NUIRect& b, bool prev) {
         const NUIPoint c{b.x + b.width * 0.5f, b.y + b.height * 0.5f};
-        const NUIColor col = m_hoverControl == (prev ? "prev" : "next") ? text : muted;
+        const bool over = m_hoverControl == (prev ? "prev" : "next");
+        const NUIColor col = over ? text : muted;
+        if (skin) Depth::key(r, {c.x - 15.0f, c.y - 15.0f, 30.0f, 30.0f}, 7.0f, over);
         r.fillRect({c.x + (prev ? -7.0f : 5.0f), c.y - 7.0f, 2.0f, 14.0f}, col);
         for (int i = 0; i < 10; ++i) {  // a triangle one column at a time, pointing away from the bar's side
             const float half = 7.0f * (prev ? static_cast<float>(i) / 10.0f : 1.0f - static_cast<float>(i) / 10.0f);
@@ -500,7 +517,8 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     glyphBar(f.transportPrev, true);
     glyphBar(f.transportNext, false);
     const NUIPoint pc{f.transportPlay.x + f.transportPlay.width * 0.5f, f.transportPlay.y + f.transportPlay.height * 0.5f};
-    r.fillCircle(pc, 20.0f, m_hoverControl == "play" ? NUIColor::white() : NUIColor(0.93f, 0.91f, 0.87f, 1.0f));
+    if (skin) Depth::lightKey(r, {pc.x - 21.0f, pc.y - 21.0f, 42.0f, 42.0f}, 21.0f, m_hoverControl == "play");
+    else r.fillCircle(pc, 20.0f, m_hoverControl == "play" ? NUIColor::white() : NUIColor(0.93f, 0.91f, 0.87f, 1.0f));
     const NUIColor ink(0.05f, 0.04f, 0.03f, 1.0f);
     if (playing) {
         r.fillRect({pc.x - 6.0f, pc.y - 7.0f, 4.0f, 14.0f}, ink);
@@ -519,22 +537,31 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     const float barY = f.seek.y + f.seek.height * 0.5f;
     r.drawText(mmss(pos), {f.seek.x - 44.0f, barY - 6.0f}, 10.5f, muted);
     r.drawText(mmss(duration), {f.seek.right() + 10.0f, barY - 6.0f}, 10.5f, muted);
-    r.fillRect({f.seek.x, barY - 1.5f, f.seek.width, 3.0f}, theme.getColor("surfaceRaised"));
+    if (skin) Depth::bed(r, {f.seek.x, barY - 3.0f, f.seek.width, 6.0f}, 3.0f, Depth::Cut::Slot);
+    else r.fillRect({f.seek.x, barY - 1.5f, f.seek.width, 3.0f}, theme.getColor("surfaceRaised"));
     r.fillRect({f.seek.x, barY - 1.5f, f.seek.width * frac, 3.0f}, NUIColor(0.93f, 0.91f, 0.87f, 1.0f));
+    if (skin && duration > 0.0) {
+        const NUIRect cap{std::round(f.seek.x + f.seek.width * frac) - 10.0f, std::round(barY) - 7.0f, 20.0f, 14.0f};
+        Depth::key(r, cap, 4.0f);
+        r.fillRect({cap.x + 9.0f, cap.y + 3.0f, 2.0f, 8.0f}, text);
+    }
 
     // A (the mix) and B (the reference), the preset it is heard through, and how loud it is.
+    if (skin) Depth::bed(r, {f.toggleA.x - 2.0f, f.toggleA.y - 2.0f, f.toggleB.right() - f.toggleA.x + 4.0f, f.toggleA.height + 4.0f}, 9.0f, Depth::Cut::Shallow);
     const auto segment = [&](const NUIRect& b, const std::string& a, const std::string& label, bool on, bool enabled, bool amber = false) {
-        r.fillRect(b, on ? (amber ? theme.getColor("warning") : theme.getColor("accentPrimary")) : theme.getColor("surfaceTertiary"));
+        if (skin && on && !amber) Depth::key(r, b, 7.0f);
+        else if (skin && on) r.fillRoundedRect(b, 7.0f, theme.getColor("warning"));
+        else if (!skin) r.fillRect(b, on ? (amber ? theme.getColor("warning") : theme.getColor("accentPrimary")) : theme.getColor("surfaceTertiary"));
         const std::string full = a + " \xc2\xb7 " + label;
         const float tw = r.measureText(full, 11.5f).width;
         r.drawText(full, {b.x + (b.width - tw) * 0.5f, std::round(r.calculateTextY(b, 11.5f))}, 11.5f,
-                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white()) : (enabled ? muted : theme.getColor("textDisabled")));
+                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : skin ? text : theme.getColor("textOnPrimary")) : (enabled ? muted : theme.getColor("textDisabled")));
     };
     const bool hasRef = m_engine && m_engine->hasReference();
     const bool onRef = hasRef && m_engine->getListenSide() == Audio::AuditionEngine::ListenSide::Reference;
     segment(f.toggleA, "A", "Mix", !onRef, true);
     segment(f.toggleB, "B", "Ref", onRef, hasRef, true);
-    r.fillRect(f.listenOn, m_hoverControl == "listen" ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
+    Depth::button(r, f.listenOn, m_hoverControl == "listen", theme.getColor(m_hoverControl == "listen" ? "surfaceRaised" : "surfaceTertiary"));
     const std::string preset = m_engine ? m_engine->getDSPPreset().name : "Studio";
     r.drawText(fitText(r, preset, 12.0f, f.listenOn.width - 14.0f - 30.0f), // room for the arrow on the right
                {f.listenOn.x + 14.0f, std::round(r.calculateTextY(f.listenOn, 12.0f))}, 12.0f, text);
@@ -544,8 +571,9 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     if (hasLufs) {
         char buf[24];
         std::snprintf(buf, sizeof buf, "%.1f", lufs);
-        r.drawText(buf, {f.loudness.x, f.loudness.y + 2.0f}, 12.0f, text);
-        r.drawText("LUFS", {f.loudness.x + r.measureText(buf, 12.0f).width + 4.0f, f.loudness.y + 4.0f}, 10.0f, muted);
+        const float mid = f.listenOn.y + f.listenOn.height * 0.5f; // level with the listening preset beside it
+        r.drawText(buf, {f.loudness.x, r.labelTop(mid, 12.0f, f.loudness.y + 2.0f)}, 12.0f, text);
+        r.drawText("LUFS", {f.loudness.x + r.measureText(buf, 12.0f).width + 4.0f, r.labelTop(mid, 12.0f, 0.0f) + (Skin::dark() ? std::round(r.getFontMetrics(12.0f).ascent) - std::round(r.getFontMetrics(10.0f).ascent) : f.loudness.y + 4.0f)}, 10.0f, muted);
     }
 }
 

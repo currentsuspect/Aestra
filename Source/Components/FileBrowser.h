@@ -218,6 +218,9 @@ public:
     // consume the event before it ever reaches the browser) still dismiss the
     // search caret. Returns true if focus was actually cleared.
     bool blurSearchIfPressOutside(const NUIPoint& pos);
+    /// Every move, before it is routed: a panel in front claims the move that leaves the browser, which would then keep
+    /// its lit row and its hand cursor.
+    void notePointer(const NUIPoint& pos) { if (isHovered() && !getBounds().contains(pos)) setHovered(false); }
     
     // Preview panel
     void setPreviewPanelVisible(bool visible);

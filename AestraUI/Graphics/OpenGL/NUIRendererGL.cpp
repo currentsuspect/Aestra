@@ -2,8 +2,10 @@
 #include "NUIRendererGL.h"
 #include "../TextSpacing.h"
 #include "NUIFallbackFaces.h"
+#include "../../Core/NUISkin.h"
 #include "SquircleGlsl.h"
 #include <cassert>
+#include <utility>
 #include <cstring>
 #include <cmath>
 #include <iostream>
@@ -260,6 +262,8 @@ uniform bool uUseTexture;
 uniform vec2 uTextTexelSize;
 uniform float uTextSharpen;
 uniform float uTextGamma;
+uniform vec4 uRoundClip;
+uniform float uRoundClipRadius;
 
 )" AESTRA_SQUIRCLE_GLSL R"(
 float sdCircle(vec2 p, float r) {
@@ -320,6 +324,7 @@ void main() {
         }
     }
     
+    bool crisp = vBlur < 0.0; // the new look: an edge is one pixel, not two and a half
     if (primitiveID == 1) {
         // Filled Squircle
         vec2 pos = (vTexCoord - 0.5) * vQuadSize;
@@ -329,7 +334,7 @@ void main() {
         float dist = sdSquircle(pos, vRectSize * 0.5, vRadius);
         
         // High quality AA using fwidth
-        float aaWidth = fwidth(dist) * 1.25; // Slightly wider AA to calm staircase edges
+        float aaWidth = fwidth(dist) * (crisp ? 0.5 : 1.25); // wider in Classic, to calm staircase edges
         float alpha = 1.0 - smoothstep(-aaWidth, aaWidth, dist);
         
         color.a *= alpha;
@@ -359,11 +364,11 @@ void main() {
         vec2 pos = (vTexCoord - 0.5) * vQuadSize;
         vec2 halfSize = vRectSize * 0.5;
         float dist = sdSquircle(pos, halfSize, vRadius);
-        float aaWidth = fwidth(dist) * 1.25;
+        float aaWidth = fwidth(dist) * (crisp ? 0.5 : 1.25);
         float inside = 1.0 - smoothstep(-aaWidth, aaWidth, dist);
         vec2 offset = primitiveID == 9 ? vec2(vStrokeWidth) : vec2(0.0, vStrokeWidth);
         float shifted = sdSquircle(pos - offset, halfSize, vRadius);
-        float soft = max(vBlur, aaWidth);
+        float soft = max(abs(vBlur), aaWidth);
         color.a *= inside * smoothstep(-soft, soft, shifted);
     }
 
@@ -378,7 +383,7 @@ void main() {
         // We render a stroke centered on the SDF edge (dist=0)
         // Outline: from dist = -halfStroke to dist = +halfStroke
         
-        float aaWidth = fwidth(dist) * 1.0;
+        float aaWidth = fwidth(dist) * (crisp ? 0.5 : 1.0);
         
         // Alpha calculation for ring
         // Equivalent to: 1.0 - smoothstep(halfStroke-aa, halfStroke+aa, abs(dist))
@@ -391,7 +396,7 @@ void main() {
         // Filled Circle
         vec2 pos = (vTexCoord - 0.5) * vQuadSize;
         float dist = sdCircle(pos, vRectSize.x * 0.5);
-        float aaWidth = max(fwidth(dist) * 1.5, 0.75);
+        float aaWidth = crisp ? fwidth(dist) * 0.7 : max(fwidth(dist) * 1.5, 0.75);
         float alpha = 1.0 - smoothstep(-aaWidth, aaWidth, dist);
         color.a *= alpha;
     }
@@ -401,13 +406,17 @@ void main() {
         vec2 pos = (vTexCoord - 0.5) * vQuadSize;
         float dist = sdCircle(pos, vRectSize.x * 0.5);
         float halfStroke = vStrokeWidth * 0.5;
-        float aaWidth = max(fwidth(dist) * 1.25, 0.75);
+        float aaWidth = crisp ? fwidth(dist) * 0.7 : max(fwidth(dist) * 1.25, 0.75);
         float alpha = 1.0 - smoothstep(halfStroke - aaWidth, halfStroke + aaWidth, abs(dist));
         color.a *= alpha;
     }
     
     // Type 5: Solid colored geometry (lines, triangles) - already handled by default color
     
+    if (uRoundClipRadius > 0.0) { // a window's round corners: see setRoundClip
+        vec2 q = abs(gl_FragCoord.xy - (uRoundClip.xy + uRoundClip.zw) * 0.5) - (uRoundClip.zw - uRoundClip.xy) * 0.5 + uRoundClipRadius;
+        color.a *= clamp(0.5 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRoundClipRadius), 0.0, 1.0);
+    }
     FragColor = color;
 }
 
@@ -699,6 +708,7 @@ void NUIRendererGL::beginFrame() {
     currentBlur_ = 0.0f;
     currentSize_ = {0.0f, 0.0f};
     currentQuadSize_ = {0.0f, 0.0f};
+    matchFontToSkin();
     renderCache_.setCurrentFrame(frameCounter_);
     
 }
@@ -840,7 +850,7 @@ void NUIRendererGL::fillRoundedRect(const NUIRect& rect, float radius, const NUI
 
     // Standard behavior: Clamp radius to fit
     float safeRadius = std::min(radius, std::min(snapped.width * 0.5f, snapped.height * 0.5f));
-    addQuad(quad, color, snapped.width, snapped.height, quad.width, quad.height, safeRadius, 1.0f, 0.0f, 1.0f);
+    addQuad(quad, color, snapped.width, snapped.height, quad.width, quad.height, safeRadius, Skin::edgeBlur(1.0f), 0.0f, 1.0f);
 }
 
 void NUIRendererGL::strokeRect(const NUIRect& rect, float thickness, const NUIColor& color) {
@@ -878,7 +888,7 @@ void NUIRendererGL::strokeRoundedRect(const NUIRect& rect, float radius, float t
 
     // Standard behavior: Clamp radius to fit
     float safeRadius = std::min(radius, std::min(snapped.width * 0.5f, snapped.height * 0.5f));
-    addQuad(quad, color, snapped.width, snapped.height, quad.width, quad.height, safeRadius, 1.0f, thickness, 3.0f);
+    addQuad(quad, color, snapped.width, snapped.height, quad.width, quad.height, safeRadius, Skin::edgeBlur(1.0f), thickness, 3.0f);
 }
 
 void NUIRendererGL::fillCircle(const NUIPoint& center, float radius, const NUIColor& color) {
@@ -890,7 +900,7 @@ void NUIRendererGL::fillCircle(const NUIPoint& center, float radius, const NUICo
         diameter + kCirclePad * 2.0f,
         diameter + kCirclePad * 2.0f
     };
-    addQuad(quad, color, diameter, diameter, quad.width, quad.height, radius, 1.0f, 0.0f, 6.0f);
+    addQuad(quad, color, diameter, diameter, quad.width, quad.height, radius, Skin::edgeBlur(1.0f), 0.0f, 6.0f);
 }
 
 void NUIRendererGL::strokeCircle(const NUIPoint& center, float radius, float thickness, const NUIColor& color) {
@@ -902,7 +912,7 @@ void NUIRendererGL::strokeCircle(const NUIPoint& center, float radius, float thi
         diameter + aaPad * 2.0f,
         diameter + aaPad * 2.0f
     };
-    addQuad(quad, color, diameter, diameter, quad.width, quad.height, radius, 1.0f, thickness, 7.0f);
+    addQuad(quad, color, diameter, diameter, quad.width, quad.height, radius, Skin::edgeBlur(1.0f), thickness, 7.0f);
 }
 
 void NUIRendererGL::drawLine(const NUIPoint& start, const NUIPoint& end, float thickness, const NUIColor& color) {
@@ -951,7 +961,7 @@ void NUIRendererGL::drawLine(const NUIPoint& start, const NUIPoint& end, float t
 
     // Axis-aligned lines sit on the pixel grid and stay crisp; a sloped one needs the full-pixel soft edge.
     const bool sloped = std::abs(dx) >= kSnapThreshold && std::abs(dy) >= kSnapThreshold;
-    const StrokeProfile profile = strokeProfile(thickness);
+    const StrokeProfile profile = Skin::on() ? exactStrokeProfile(thickness) : strokeProfile(thickness);
     const float halfThickness = sloped ? profile.core : thickness * 0.5f;
     const float featherWidth = sloped ? profile.feather : std::max(0.55f, thickness * 0.55f);
     const float innerNx = -dy / len * halfThickness;
@@ -998,7 +1008,7 @@ void NUIRendererGL::drawPolyline(const NUIPoint* points, int count, float thickn
         return;
     }
 
-    buildPolylineStroke(points, count, strokeProfile(thickness), strokeColumns_);
+    buildPolylineStroke(points, count, Skin::on() ? exactStrokeProfile(thickness) : strokeProfile(thickness), strokeColumns_);
     useExplicitIndices(); // each column of vertices is shared by two quads
     const uint32_t base = static_cast<uint32_t>(vertices_.size());
     const NUIColor transparent(color.r, color.g, color.b, 0.0f);
@@ -2066,7 +2076,7 @@ NUISize NUIRendererGL::measureText(const std::string& text, float fontSize) {
                         totalWidth += (getKerningUnits(glyph.face, previousGlyph, glyph.glyphIndex) / 64.0f) * scale;
                     }
 
-                    totalWidth += (glyph.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
+                    totalWidth += (glyph.advance / 64.0f) * scale + (Skin::dark() ? 0.0f : TextSpacing::tracking(fontSize));
                     previousGlyph = glyph.glyphIndex;
                     previousFace = glyph.face;
                 }
@@ -2103,11 +2113,26 @@ NUISize NUIRendererGL::measureText(const std::string& text, float fontSize) {
 // Real Font Rendering with FreeType
 // ============================================================================
 
+// The new look is drawn in Archivo Regular, the plain one in Medium. Checked once a frame, so a change of skin or theme
+// takes the right one with it; a missing file leaves the font as it was and is not asked for again.
+void NUIRendererGL::matchFontToSkin() {
+    const std::string want = Skin::dark() ? "Archivo-Regular.ttf" : "Archivo-Medium.ttf";
+    const std::string other = Skin::dark() ? "Archivo-Medium.ttf" : "Archivo-Regular.ttf";
+    if (fontWeightFixed_ || !fontInitialized_ || defaultFontPath_.size() < other.size() ||
+        defaultFontPath_.compare(defaultFontPath_.size() - other.size(), other.size(), other) != 0) return;
+    fontWeightFixed_ = !loadFont(defaultFontPath_.substr(0, defaultFontPath_.size() - other.size()) + want);
+}
+
 bool NUIRendererGL::loadFont(const std::string& fontPath) {
-    if (FT_New_Face(ftLibrary_, fontPath.c_str(), 0, &ftFace_)) {
+    FT_Face loaded = nullptr;
+    if (FT_New_Face(ftLibrary_, fontPath.c_str(), 0, &loaded)) {
         AESTRA_LOG_ERROR("Failed to load font: " + fontPath);
         return false;
     }
+    if (ftFace_) FT_Done_Face(ftFace_); // the atlases below forget every glyph of it
+    ftFace_ = loaded;
+    // The new look's Regular is drawn as it is; the thickening is for the Medium of the plain look.
+    const bool thicken = !(Skin::dark() && fontPath.find("Archivo-Regular") != std::string::npos);
     defaultFontPath_ = fontPath;
     kerningCache_.clear();
 
@@ -2222,7 +2247,7 @@ charSet.push_back(0x23F9); // ⏹ Stop
                     emboldenX = 18;
                     emboldenY = 11;
                 }
-                FT_Outline_EmboldenXY(&ftFace_->glyph->outline, emboldenX, emboldenY);
+                if (thicken) FT_Outline_EmboldenXY(&ftFace_->glyph->outline, emboldenX, emboldenY);
             }
 
             const FT_Render_Mode renderMode = fontUseLCD_ ? FT_RENDER_MODE_LCD : FT_RENDER_MODE_NORMAL;
@@ -2699,7 +2724,7 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
         pushQuadIndices(base);
         
         // Advance cursor with sub-pixel precision to match measurement
-        x += (ch.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
+        x += (ch.advance / 64.0f) * scale + (Skin::dark() ? 0.0f : TextSpacing::tracking(fontSize));
     }
 
     if (debugTextBounds_) {
@@ -2832,6 +2857,7 @@ void NUIRendererGL::drawTexture(const NUIRect& bounds, const unsigned char* rgba
 
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform1i(primitiveShader_.primitiveTypeLoc, 0);
     glUniform2f(primitiveShader_.textTexelSizeLoc, 0.0f, 0.0f);
     glUniform1f(primitiveShader_.textSharpenLoc, 0.0f);
@@ -2900,6 +2926,7 @@ void NUIRendererGL::drawTextureFlippedV(uint32_t textureId, const NUIRect& destR
 
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform1i(primitiveShader_.primitiveTypeLoc, 0);
 
     glActiveTexture(GL_TEXTURE0);
@@ -3077,6 +3104,7 @@ void NUIRendererGL::beginOffscreen(int width, int height) {
     widthBackup_ = width_;
     heightBackup_ = height_;
     std::memcpy(projectionBackup_, projectionMatrix_, sizeof(projectionMatrix_));
+    roundClipBackup_ = std::exchange(roundClipRadius_, 0.0f); // the cache is cut when it is drawn, not while it is made
 
     // Switch to offscreen size and update projection
     width_ = width;
@@ -3090,6 +3118,7 @@ void NUIRendererGL::endOffscreen() {
     // Flush offscreen geometry before restoring the screen projection.
     flush();
 
+    roundClipRadius_ = std::exchange(roundClipBackup_, 0.0f);
     // Restore original projection and size
     width_ = widthBackup_;
     height_ = heightBackup_;
@@ -3129,6 +3158,7 @@ void NUIRendererGL::flush() {
     // Use shader
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform2f(primitiveShader_.textTexelSizeLoc, 0.0f, 0.0f);
     glUniform1f(primitiveShader_.textSharpenLoc, 0.0f);
     glUniform1f(primitiveShader_.textGammaLoc, 1.0f);
@@ -3264,6 +3294,8 @@ bool NUIRendererGL::loadShaders() {
     primitiveShader_.textTexelSizeLoc = glGetUniformLocation(primitiveShader_.id, "uTextTexelSize");
     primitiveShader_.textSharpenLoc = glGetUniformLocation(primitiveShader_.id, "uTextSharpen");
     primitiveShader_.textGammaLoc = glGetUniformLocation(primitiveShader_.id, "uTextGamma");
+    primitiveShader_.roundClipLoc = glGetUniformLocation(primitiveShader_.id, "uRoundClip");
+    primitiveShader_.roundClipRadiusLoc = glGetUniformLocation(primitiveShader_.id, "uRoundClipRadius");
 
     
     return true;
@@ -3393,6 +3425,7 @@ void NUIRendererGL::addQuad(const NUIRect& rect, const NUIColor& color,
         currentTextureId_ = 0;
     }
 
+    if (addHollowQuad(rect, color, rw, rh, radius, blur, strokeWidth, type)) return;
     addVertex(rect.x, rect.y, 0.0f, 0.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);
     addVertex(rect.right(), rect.y, 1.0f, 0.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);
     addVertex(rect.right(), rect.bottom(), 1.0f, 1.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);

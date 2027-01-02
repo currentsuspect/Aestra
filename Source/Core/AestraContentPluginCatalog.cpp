@@ -9,6 +9,7 @@
 #include "AestraContent.h"
 #include "MixerPanel.h"
 #include "PluginManager.h"
+#include "TrackManagerUI.h"
 
 #include <algorithm>
 
@@ -99,6 +100,19 @@ void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
         if (m_pluginController) m_pluginController->openInsertEditor(m_trackManager.get(), channelId, slot);
     };
     mixerUI.onScanPlugins = [this]() { scanPlugins(); };
+    // The insert button in a track's header: the same three doors.
+    if (m_trackManagerUI) m_trackManagerUI->onTrackInsertPressed = [this](uint32_t channelId, int slot) {
+        const auto mixer = m_mixerPanel ? m_mixerPanel->getMixerUI() : nullptr;
+        if (slot >= 0) {
+            if (m_pluginController) m_pluginController->openInsertEditor(m_trackManager.get(), channelId, slot);
+        } else if (mixer && slot == -1) {
+            refreshPluginList();
+            openFullPluginList({}, mixer->insertTarget(channelId));
+        } else if (mixer) {
+            setViewOpen(Aestra::Audio::ViewType::Mixer, true);
+            mixer->goToChannel(channelId);
+        }
+    };
     mixerUI.setFinderPicks({[this]() { return picksFrom(m_pluginBrowser.get()); },
                             [this](const std::string& id) {
                                 if (m_pluginBrowser)

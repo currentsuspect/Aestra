@@ -1,4 +1,5 @@
 #include "NUIButton.h"
+#include "../Widgets/DrawnMarks.h"
 #include "../Graphics/NUIDepth.h"
 #include "NUITheme.h"
 #include "NUIThemeSystem.h"
@@ -96,6 +97,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     const bool latched = (toggleable_ && toggled_) || heldOpen_;
 
     NUIColor text = look_ == Look::Solid ? ton : tt;
+    const bool accentKey = look_ == Look::Solid && tone_ == Tone::Accent && Skin::dark(); // the one light key of its group
 
     if (!full && latched) {
         // In a dense row an engaged button is pushed into the surface (Design Spec rule 1).
@@ -105,10 +107,12 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         const NUIColor fill = look_ == Look::Solid ? NUIColor::lerp(tc, ton, 0.18f) : tc;
         switch (look_) {
         case Look::Solid:
-            renderer.fillRoundedRect(r, radius, tc);
+            if (accentKey) Depth::lightKey(renderer, r, radius, e > 0.5f);
+            else renderer.fillRoundedRect(r, radius, tc);
             break;
         case Look::Soft:
-            renderer.fillRoundedRect(r, radius, (!full && e > 0.0f) ? NUIColor::lerp(t.surfaceTertiary, t.surfaceRaised, e)
+            if (Skin::on() && t.mode == 0) Depth::key(renderer, r, radius, e > 0.5f);
+            else renderer.fillRoundedRect(r, radius, (!full && e > 0.0f) ? NUIColor::lerp(t.surfaceTertiary, t.surfaceRaised, e)
                                                                     : t.surfaceTertiary);
             break;
         case Look::Outline:
@@ -117,7 +121,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         default:
             break;
         }
-        if (full && e > 0.0f) {
+        if (full && e > 0.0f && !accentKey) {
             // Hover fills the pill in its tone: a plain, quick colour change (owner 13 Nov: no glow, no grow).
             renderer.fillRoundedRect(r, radius, fill.withAlpha(fill.a * e));
             text = NUIColor::lerp(text, ton, e);
@@ -145,7 +149,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
 // The icon, the text and the chevron as one group centred in the pill: each glyph sits on the text's middle line.
 void NUIButton::drawLabel(NUIRenderer& renderer, const NUIRect& r, float fontSize, const NUIColor& text) {
     if (!icon_ && !trailingChevron_) {
-        renderer.drawTextCentered(text_, r, fontSize, text);
+        Marks::centredLabel(renderer, text_, r, fontSize, text);
         return;
     }
     constexpr float kIcon = 14.0f, kGap = 6.0f, kChevron = 8.0f;
@@ -199,6 +203,19 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
         renderSpecLook(renderer);
         return;
     }
+    if (cap_ != Cap::None && Skin::dark()) {
+        const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+        const auto b = getBounds();
+        const NUIRect r{std::floor(b.x), std::floor(b.y), std::floor(b.width), std::floor(b.height)};
+        const float round = Depth::Radius::button(r.height);
+        const bool hot = isEnabled() && isHovered();
+        if (cap_ == Cap::Key && pressed_) Depth::bed(renderer, r, round);
+        else if (cap_ != Cap::SegmentOff && isEnabled()) Depth::key(renderer, r, round, hot);
+        const bool lit = cap_ != Cap::SegmentOff || hot;
+        Marks::centredLabel(renderer, text_, r, fontSize_ > 0.0f ? fontSize_ : t.fontSizeS, !isEnabled() ? t.textDisabled : lit ? t.textPrimary : t.textSecondary);
+        renderChildren(renderer);
+        return;
+    }
 
     auto theme = getTheme();
     auto& themeManager = NUIThemeManager::getInstance();
@@ -234,6 +251,8 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     // Secondary is a tonal pill: its surface fill is drawn at rest too, easing one step lighter with the hover.
     const bool tonalPill = style_ == Style::Secondary && !hasCustomBg_ && !hasCustomHover_ && !active;
     const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary && !tonalPill;
+    // The new look: both are keys, like every other button; the one you cannot use lies flat.
+    const bool skinKey = Skin::dark() && isEnabled() && !pressed_ && !hasCustomBg_ && (tonalPill || style_ == Style::Primary);
     bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || tonalPill ||
                                 (themeHover && pop > 0.0f);
     
@@ -252,11 +271,13 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
             drawColor = hover.withAlpha(std::max(0.18f, hover.a) * pop);
         }
         
-        renderer.fillRoundedRect(visualRect, radius, drawColor);
+        if (skinKey && style_ == Style::Primary) Depth::lightKey(renderer, visualRect, radius, hovered);
+        else if (skinKey) Depth::key(renderer, visualRect, radius, pop > 0.5f);
+        else renderer.fillRoundedRect(visualRect, radius, drawColor);
     }
     
     // Draw border
-    if (borderEnabled_) {
+    if (borderEnabled_ && !skinKey) {
         // Adjust border color
         if (hasCustomBorderColor_) {
              borderColor = borderColor_;
@@ -293,7 +314,7 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     float fontSize = fontSize_ > 0.0f ? fontSize_ : (theme ? theme->getFontSizeNormal() : themeProps.fontSizeS);
     NUIColor textColor = getCurrentTextColor();
     
-    renderer.drawTextCentered(text_, visualRect, fontSize, textColor);
+    Marks::centredLabel(renderer, text_, visualRect, fontSize, textColor);
     
     // Render children
     renderChildren(renderer); // Using NUIComponent helper

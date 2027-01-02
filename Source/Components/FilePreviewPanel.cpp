@@ -1,4 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../../AestraUI/Core/NUISkin.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "FilePreviewPanel.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 #include "../../AestraUI/Graphics/ButtonShape.h"
@@ -311,7 +313,7 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
 
     // Label and name
     const NUIRect labelRow(bounds.x + padX, bounds.y + 8.0f, laneW, 16.0f);
-    const std::string label = isPlaying_ ? "PLAYING" : "PREVIEW";
+    const std::string label = AestraUI::Skin::label(isPlaying_ ? "PLAYING" : "PREVIEW");
     renderer.drawText(label, NUIPoint(labelRow.x, std::round(renderer.calculateTextY(labelRow, xs))), xs,
                       isPlaying_ ? live : muted.withAlpha(0.75f));
     const float nameX = labelRow.x + renderer.measureText(label, xs).width + 8.0f;
@@ -325,7 +327,8 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     // Waveform: the seconds that are playing, teal while they play, with the playhead over the moment being heard.
     const NUIRect wave(bounds.x + padX, bounds.y + 28.0f, laneW, 30.0f);
     scrubberBounds_ = wave;
-    renderer.fillRect(wave, theme.getColor(light ? "backgroundPrimary" : "editorWell"));
+    if (Skin::dark()) Depth::bed(renderer, wave, 6.0f);
+    else renderer.fillRect(wave, theme.getColor(light ? "backgroundPrimary" : "editorWell"));
     {
         std::lock_guard<std::mutex> lock(waveformMutex_);
         const double decoded = static_cast<double>(waveformData_.size()) / PreviewWindow::kLevelsPerSecond;
@@ -391,7 +394,8 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     // Actions
     const float rowY = factsRow.bottom() + 6.0f;
     playButtonBounds_ = NUIRect(bounds.x + padX, rowY, 24.0f, 22.0f);
-    renderer.fillRoundedRect(playButtonBounds_, buttonRadius(playButtonBounds_.height), theme.getColor("surfaceRaised"));
+    if (Skin::dark()) Depth::key(renderer, playButtonBounds_, buttonRadius(playButtonBounds_.height));
+    else renderer.fillRoundedRect(playButtonBounds_, buttonRadius(playButtonBounds_.height), theme.getColor("surfaceRaised"));
     if (auto& icon = isPlaying_ ? stopIcon_ : playIcon_) {
         icon->setBounds(NUIRect(playButtonBounds_.x + 6.0f, playButtonBounds_.y + 5.0f, 12.0f, 12.0f));
         icon->setColor(isPlaying_ ? live : theme.getColor("textPrimary"));
@@ -399,7 +403,9 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     }
     const auto drawSwitch = [&](const std::string& t, float x, float y, bool on) {
         const NUIRect r(x, y, renderer.measureText(t, xs).width + 24.0f, 22.0f);
-        renderer.fillRoundedRect(r, buttonRadius(r.height), theme.getColor("surfaceRaised"));
+        if (Skin::dark() && on) Depth::key(renderer, r, buttonRadius(r.height));
+        else if (Skin::dark()) Depth::bed(renderer, r, buttonRadius(r.height));
+        else renderer.fillRoundedRect(r, buttonRadius(r.height), theme.getColor("surfaceRaised"));
         renderer.fillCircle(NUIPoint(r.x + 9.0f, r.y + 11.0f), 3.0f, on ? live : muted.withAlpha(0.45f));
         renderer.drawText(t, NUIPoint(r.x + 16.0f, std::round(renderer.calculateTextY(r, xs))), xs,
                           theme.getColor(on ? "textPrimary" : "textMuted"));
@@ -419,7 +425,8 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
         const float w = renderer.measureText(t, xs).width + 18.0f;
         addBounds_ = NUIRect(bounds.right() - padX - w, rowY, w, 22.0f);
         if (addBounds_.x > autoPlayBounds_.right() + 6.0f) {
-            renderer.fillRoundedRect(addBounds_, buttonRadius(addBounds_.height), theme.getColor("selected"));
+            if (Skin::dark()) Depth::key(renderer, addBounds_, buttonRadius(addBounds_.height));
+            else renderer.fillRoundedRect(addBounds_, buttonRadius(addBounds_.height), theme.getColor("selected"));
             renderer.drawTextCentered(t, addBounds_, xs, theme.getColor("selectedText"));
         } else {
             addBounds_ = NUIRect();

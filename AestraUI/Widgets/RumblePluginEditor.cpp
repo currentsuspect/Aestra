@@ -1,4 +1,5 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
 #include "RumblePluginEditor.h"
 
 #include "NUIDepth.h"
@@ -491,7 +492,7 @@ void RumblePluginEditor::drawCard(NUIRenderer& r, const NUIRect& rect, int index
     if (parent) {
         Depth::bed(r, rect, Depth::Radius::medium);
         if (selected) r.fillRoundedRect(rect, Depth::Radius::medium, token("selected"));
-        r.drawText("FROM", {rect.right() - 34.0f, rect.y + 6.0f}, 9.0f, selected ? labelOnSelected(token("textMuted")) : token("textMuted"));
+        r.drawText(Skin::label("FROM"), {rect.right() - 34.0f, rect.y + 6.0f}, 9.0f, selected ? labelOnSelected(token("textMuted")) : token("textMuted"));
     } else {
         r.fillRoundedRect(rect, Depth::Radius::medium, token(hovered && !selected ? "surfaceRaised" : "surfaceTertiary"));
         if (selected) r.fillRoundedRect(rect, Depth::Radius::medium, token("selected"));

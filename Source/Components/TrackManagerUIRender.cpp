@@ -286,7 +286,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
 
         // Draw border
         AestraUI::NUIColor borderColor = themeManager.getColor("border");
-        renderer.strokeRect(bounds, 1, borderColor.withAlpha(0.24f));
+        if (!AestraUI::Skin::dark()) renderer.strokeRect(bounds, 1, borderColor.withAlpha(0.24f)); // the new look parts panels by gaps; only a stub of this showed
     }
 
     // Render Static Track Content (with Viewport Culling AND Clipping)
@@ -336,10 +336,11 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         // reproduce the ORIGINAL rendered result, so the design is unchanged;
         // only the number needed to express it moved.
         const AestraUI::TimelineGridStyle planeStyle{
-            0.179f,  // bars          (was 0.028 linear-era)
-            0.057f,  // beats         (was 0.005)
+            AestraUI::Skin::dark() ? 0.13f : 0.179f,  // bars          (was 0.028 linear-era)
+            AestraUI::Skin::dark() ? 0.045f : 0.057f, // beats         (was 0.005)
             0.019f,  // subdivisions  (was 0.0016)
-            0.0f     // no empty-canvas zebra
+            0.0f,    // no empty-canvas zebra
+            AestraUI::Skin::dark() ? 1.7f : 1.0f // every fourth bar
         };
         // Snap drives the drawn tiers (same contract as the piano roll): a
         // tier finer than or misaligned with the active snap is hidden, and
@@ -397,7 +398,8 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         renderSongMarkers(renderer, rulerRect);
 
         const auto borderColor = themeManager.getColor("border");
-        renderer.drawLine({bounds.x, bounds.y + kTimelineTimeBandHeight},
+        // In the new look the line belongs to the grid: over the track list it ran into the first track's card.
+        renderer.drawLine({AestraUI::Skin::dark() ? bounds.x + gridStartX : bounds.x, bounds.y + kTimelineTimeBandHeight},
                           {bounds.right(), bounds.y + kTimelineTimeBandHeight}, // through the overlay gutter
                           1.0f, borderColor.withAlpha(0.24f));
     }
@@ -859,6 +861,8 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     const auto minorTextCol = themeManager.getColor("textSecondary");
     const auto majorTickCol = themeManager.getColor("textSecondary");
     const auto minorTickCol = themeManager.getColor("textMuted");
+    const bool quietTicks = AestraUI::Skin::dark(); // the new look: the numbers speak, the ticks do not
+    const auto tickCol = AestraUI::NUIColor::fromHex(0x494847);
 
     // Restore layout definition
     const auto& layout = themeManager.getLayoutDimensions();
@@ -886,7 +890,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     // the grid. Only the left corner cell (the toolbar dock) gets material.
     renderer.fillRect(AestraUI::NUIRect(rulerBounds.x, rulerBounds.y, gridStartX - rulerBounds.x, rulerBounds.height),
                       themeManager.getColor("backgroundPrimary"));
-    renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX, rulerBounds.bottom()}, 1.0f,
+    if (!AestraUI::Skin::dark()) renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX, rulerBounds.bottom()}, 1.0f,
                       borderColor.withAlpha(0.24f));
 
     // === SET CLIP RECT for timeline grid area (prevents text/ticks bleeding outside) ===
@@ -925,7 +929,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
         const AestraUI::NUIRect under(gridStartX, loopLane.bottom() - 2.0f, gridWidth, rulerBounds.bottom() - loopLane.bottom() + 2.0f);
         AestraUI::SpanTool::drawSpan(renderer, under, spanX(m_loopStartBeat), spanX(m_loopEndBeat), false);
         AestraUI::SpanTool::drawBar(renderer, loopLane, spanX(m_loopStartBeat), spanX(m_loopEndBeat),
-                                    themeManager.getColor("primary"), lit, true);
+                                    AestraUI::Skin::on() ? AestraUI::NUIColor::fromHex(0x8f8d8a) : themeManager.getColor("primary"), lit, true);
     }
 
     // Grid spacing - DYNAMIC based on zoom level
@@ -978,8 +982,8 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
         // Mature Style: Ticks bottom-up
         float tickHeight = isMajorBar ? numberBand.height * 0.58f : numberBand.height * 0.24f;
         renderer.drawLine(AestraUI::NUIPoint(x, numberBand.bottom() - tickHeight),
-                          AestraUI::NUIPoint(x, numberBand.bottom()), isMajorBar ? 1.15f : 1.0f,
-                          isMajorBar ? majorTickCol : minorTickCol.withAlpha(0.7f));
+                          AestraUI::NUIPoint(x, numberBand.bottom()), isMajorBar && !quietTicks ? 1.15f : 1.0f,
+                          quietTicks ? tickCol : isMajorBar ? majorTickCol : minorTickCol.withAlpha(0.7f));
 
         // Beat ticks within the bar (only if zoomed in enough AND not striding)
         // DOWNBEATS (1, 2, 3, 4) are BRIGHTER and TALLER for visibility
@@ -988,7 +992,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
                 float beatX = x + (beat * m_pixelsPerBeat);
 
                 float beatTickHeight = numberBand.height * 0.22f;
-                AestraUI::NUIColor beatTickColor = minorTickCol.withAlpha(0.45f);
+                AestraUI::NUIColor beatTickColor = quietTicks ? tickCol : minorTickCol.withAlpha(0.45f);
 
                 renderer.drawLine(AestraUI::NUIPoint(beatX, numberBand.bottom() - beatTickHeight),
                                   AestraUI::NUIPoint(beatX, numberBand.bottom()), 1.0f, beatTickColor);
@@ -1018,13 +1022,13 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     auto controlBg = themeManager.getColor("backgroundPrimary");
     AestraUI::NUIRect controlRect(rulerBounds.x, rulerBounds.y, controlAreaWidth + kTimelineGridInsetX, rulerBounds.height);
     renderer.fillRect(controlRect, controlBg);
-    renderer.drawLine(AestraUI::NUIPoint(controlRect.x, controlRect.bottom() - 1.0f),
+    if (!AestraUI::Skin::dark()) renderer.drawLine(AestraUI::NUIPoint(controlRect.x, controlRect.bottom() - 1.0f),
                       AestraUI::NUIPoint(controlRect.right(), controlRect.bottom() - 1.0f), 1.0f,
                       AestraUI::NUIColor::white().withAlpha(0.060f));
 
     // Dedicated "corner" panel where track controls meet the ruler.
     const AestraUI::NUIRect cornerRect(rulerBounds.x, rulerBounds.y, controlAreaWidth, rulerBounds.height);
-    renderer.drawLine(AestraUI::NUIPoint(cornerRect.right(), cornerRect.y),
+    if (!AestraUI::Skin::dark()) renderer.drawLine(AestraUI::NUIPoint(cornerRect.right(), cornerRect.y),
                       AestraUI::NUIPoint(cornerRect.right(), cornerRect.bottom()), 1.0f, borderColor.withAlpha(0.28f));
 }
 
@@ -1152,11 +1156,13 @@ void TrackManagerUI::updateBackgroundCache(AestraUI::NUIRenderer& renderer) {
     renderer.fillRect(gridBg, gridBgColor);
 
     // Draw borders (no top edge so transport + toolbar remain a continuous band)
+    if (!AestraUI::Skin::dark()) { // the new look parts them by the gap between the panels
     renderer.drawLine({textureBounds.x, textureBounds.y}, {textureBounds.x, textureBounds.bottom()}, 1.0f, borderColor);
     renderer.drawLine({textureBounds.right(), textureBounds.y}, {textureBounds.right(), textureBounds.bottom()}, 1.0f,
                       borderColor);
     renderer.drawLine({textureBounds.x, textureBounds.bottom()}, {textureBounds.right(), textureBounds.bottom()}, 1.0f,
                       borderColor);
+    }
 
     // Draw time ruler (no header strip — the time band starts with the
     // minimap row, cropped to the plane column, then the ruler)

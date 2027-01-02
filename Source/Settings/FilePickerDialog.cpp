@@ -411,15 +411,14 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.fillRect({m_dialogRect.x + railW, bodyY, 1.0f, bodyBottom - bodyY}, theme.divider);
 
     // --- Places.
-    renderer.drawText("PLACES", {m_dialogRect.x + 18.0f, bodyY + 16.0f}, 10.0f, theme.textMuted);
+    renderer.drawText(AestraUI::Skin::label("PLACES"), {m_dialogRect.x + 18.0f, bodyY + 16.0f}, 10.0f, theme.textMuted);
     for (size_t i = 0; i < m_placeRects.size(); ++i) {
         const auto& r = m_placeRects[i];
         const bool current = m_places[i].path == m_dir;
-        if (current) renderer.fillRoundedRect(r, 3.0f, theme.selected);
-        else if (static_cast<int>(i) == m_hoveredPlace) renderer.fillRoundedRect(r, 3.0f, theme.hover);
+        AestraUI::Depth::listRow(renderer, r, current, static_cast<int>(i) == m_hoveredPlace);
         renderer.drawText(ellipsizeEnd(renderer, m_places[i].name, 12.0f, r.width - 20.0f),
                           {r.x + 10.0f, std::round(renderer.calculateTextY(r, 12.0f))}, 12.0f,
-                          current ? theme.textOnPrimary : theme.textPrimary);
+                          AestraUI::Depth::rowInk(current, theme.textPrimary, theme.textOnPrimary));
     }
 
     // --- The heading: Up, and where you are.
@@ -445,10 +444,9 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
         const auto& e = m_rows[static_cast<size_t>(index)];
         const auto& r = m_rowRects[j];
         const bool chosen = index == m_selected;
-        const AestraUI::NUIColor ink = chosen ? theme.textOnPrimary : theme.textPrimary;
-        const AestraUI::NUIColor quiet = chosen ? theme.textOnPrimary.withAlpha(0.78f) : theme.textMuted;
-        if (chosen) renderer.fillRoundedRect(r, 3.0f, theme.selected);
-        else if (index == m_hovered) renderer.fillRoundedRect(r, 3.0f, theme.hover);
+        const AestraUI::NUIColor ink = AestraUI::Depth::rowInk(chosen, theme.textPrimary, theme.textOnPrimary);
+        const AestraUI::NUIColor quiet = AestraUI::Depth::rowInk(chosen, theme.textMuted, theme.textOnPrimary.withAlpha(0.78f));
+        AestraUI::Depth::listRow(renderer, r, chosen, index == m_hovered);
 
         float textX = r.x + 12.0f, right = r.right() - 12.0f;
         if (isSound(m_request, e)) {

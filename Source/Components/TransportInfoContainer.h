@@ -15,6 +15,7 @@
 #include "NUILabel.h"
 #include "NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 
@@ -46,6 +47,13 @@ public:
     // numeric field; Return commits through the same setBPM path as the
     // arrows (existing 20..999 limits). Escape cancels; focus loss commits.
     bool isEditingBPM() const { return m_editInput != nullptr; }
+    /// Closes the open editor, keeping what was typed or not. False when it was not open. The window calls this for Escape
+    /// and for a press anywhere else, so closing never depends on which widget holds the keyboard.
+    bool endBPMEdit(bool keep) {
+        if (!m_editInput) return false;
+        keep ? commitBPMEdit() : cancelBPMEdit();
+        return true;
+    }
 
     // Callback when BPM changes via arrows
     void setOnBPMChange(std::function<void(float)> callback) { m_onBPMChange = callback; }
@@ -74,7 +82,7 @@ private:
     float m_holdDelay;           // Initial delay before repeat
     
     // Cached bounds for dynamic centering
-    static constexpr float kArrowColumnWidth = 10.0f;
+    static float arrowColumnWidth() { return AestraUI::Skin::dark() ? 22.0f : 10.0f; } // in a well they keep off its edge
     
     AestraUI::NUIRect getUpArrowBounds() const;
     AestraUI::NUIRect getDownArrowBounds() const;

@@ -371,6 +371,8 @@ public:
     void wirePluginPresets(); ///< AestraContentPresets.cpp: the preset bar's track name and undo (FD-72)
     void wirePanelMode(const std::shared_ptr<Aestra::Audio::WindowPanel>& panel, Aestra::Audio::ViewType view);
     void showPanelMenu(Aestra::Audio::ViewType view, const AestraUI::NUIPoint& at);
+    void closeRollOfGonePattern(); ///< AestraContentPlacement.cpp: undoing a new pattern goes back to the timeline
+    void newPatternInTimeline(Aestra::Audio::PlaylistLaneID lane, double startBeat, double lengthBeats); ///< AestraContentPlacement.cpp: a double-click on empty grid
     void placePatternInTimeline(Aestra::Audio::PatternID pattern); ///< AestraContentPlacement.cpp: the Arsenal's "Place in timeline"
     void noteOutsidePress(Aestra::Audio::ViewType view);  ///< a contextual panel saw a press outside it
     void closeContextualPanels();                         ///< runs a frame later, once the press has been handled
@@ -508,6 +510,8 @@ public:
     bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
+    double songPosition() const; ///< what a save writes: the song's playhead, in the Arsenal and Audition too
+    void adoptProjectPosition(); ///< AestraContentPlacement.cpp: the last project's playhead places are forgotten
     /// Escape: the open mixer shows no channel selected. False when it had none.
     bool clearMixerSelection();
     /// Edit > Copy and Paste while the Arsenal owns the keys: hands it that key. False when the timeline should act.
@@ -732,7 +736,6 @@ private:
     std::vector<float> m_transportWaveformScratch;
 
     // Playback state persistence
-    double m_savedTimelinePosition = 0.0;
     bool m_patternClipPreviewActive{false};
     std::string m_lastModeProbe;
     Aestra::Audio::PatternID m_previewPatternId{};

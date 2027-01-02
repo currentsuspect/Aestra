@@ -5,8 +5,8 @@
 // the project's name and a progress bar. The app keeps drawing frames during the load, so the window answers
 // instead of hanging; the overlay takes every click and key until the project is in.
 
+#include "AestraMarkPainter.h"
 #include "NUIComponent.h"
-#include "NUISVGParser.h"
 
 #include "IO/ProjectAssetDecode.h"
 
@@ -30,7 +30,6 @@ public:
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override;
 
 private:
-    void drawMark(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& rect, double seconds, float visibility);
 
     bool m_isVisible{false};
     std::string m_projectName;
@@ -38,8 +37,7 @@ private:
     float m_shownFraction{0.0f}; ///< eases toward the decoded share so the bar glides between files
     std::chrono::steady_clock::time_point m_shownAt{};
     std::chrono::steady_clock::time_point m_lastFrame{};
-    std::shared_ptr<AestraUI::NUISVGDocument> m_fill;
-    std::shared_ptr<AestraUI::NUISVGDocument> m_shard;
+    AestraMarkPainter m_mark;
 };
 
 } // namespace Aestra

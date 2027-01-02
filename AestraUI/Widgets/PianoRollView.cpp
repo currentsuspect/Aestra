@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../Core/NUISkin.h"
 #include "NUIPianoRollWidgets.h"
 #include "NUIWheel.h"
 #include "PianoRollInspector.h"
@@ -341,8 +342,8 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     const float leftX = panel.x + padX;
     const float rightX = leftX + colW + colGap;
 
-    renderer.drawText("MOUSE", NUIPoint(leftX, y), 9.0f, actionColor.withAlpha(0.6f));
-    renderer.drawText("KEYS", NUIPoint(rightX, y), 9.0f, actionColor.withAlpha(0.6f));
+    renderer.drawText(Skin::label("MOUSE"), NUIPoint(leftX, y), 9.0f, actionColor.withAlpha(0.6f));
+    renderer.drawText(Skin::label("KEYS"), NUIPoint(rightX, y), 9.0f, actionColor.withAlpha(0.6f));
     y += sectionH;
 
     for (size_t i = 0; i < kRows; ++i) {
@@ -530,6 +531,12 @@ void PianoRollView::updateScrollbarDomain() {
         requiredEnd = contentEnd + beatsPerBarD * padBars;
     }
 
+    // Less to scroll through (the last note deleted, or moved back) never pulls the view away from where it is.
+    if (m_scrollX > 0.0f && m_grid) {
+        const double viewEnd = static_cast<double>(m_scrollX + m_grid->getWidth()) / m_pixelsPerBeat;
+        requiredEnd = std::max(requiredEnd, std::min(m_scrollDomainEndBeats, viewEnd));
+    }
+
     if (m_scrollDomainEndBeats <= 0.0 || requiredEnd > m_scrollDomainEndBeats + 1e-3) {
         m_scrollDomainEndBeats = requiredEnd;
     } else if (requiredEnd < m_scrollDomainEndBeats - 1e-3) {
@@ -615,6 +622,7 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
         for (const auto& bar : {m_vScroll, m_hScroll})
             if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        if (m_notes && m_notes->midGesture() && !event.pressed && event.wheelDelta == 0.0f) return m_notes->onMouseEvent(event);
         return false;
     }
 
@@ -1161,7 +1169,7 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
     const auto b = getBounds();
     const NUIRect strip(b.x, b.bottom() - kStatusHeight, b.width, kStatusHeight);
-    renderer.fillRect(strip, theme.getColor("backgroundPrimary"));
+    renderer.fillRect(strip, theme.getColor(Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"));
     renderer.drawLine(NUIPoint(strip.x, strip.y + 0.5f), NUIPoint(strip.right(), strip.y + 0.5f), 1.0f, theme.getColor("border"));
     const float fs = 11.0f;
     const auto ink = theme.getColor("textMuted");

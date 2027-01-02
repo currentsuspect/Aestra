@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TrackUIComponent.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
 #include "AutomationLaneEditing.h"
@@ -259,6 +260,7 @@ TrackUIComponent::~TrackUIComponent() {
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
         m_platformBridge->cancelCursorCapture();
     }
+    commitHeaderKnob(); // rebuilt in the middle of a turn: what was heard is what stays
     detachContextMenu(m_recordModeMenu);
     detachContextMenu(m_clipRoutingMenu);
     Log::debug("TrackUIComponent destroyed for lane: " + m_laneId.toString());
@@ -313,10 +315,9 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
                 auto cmd = std::make_shared<Aestra::Audio::MakeClipPatternUniqueCommand>(*m_trackManager, clipId);
                 m_trackManager->getCommandHistory().pushAndExecute(cmd);
                 repaint();
-                if (m_onCacheInvalidationCallback) {
-                    m_onCacheInvalidationCallback();
-                }
+                if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
             });
+            if (pattern->isMidi()) parentManager->addSplitBySoundItems(*m_clipRoutingMenu, pattern->id);
         }
     }
 
@@ -1506,7 +1507,9 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     // clip will land on.
     const AestraUI::NUIRect controlColumn(bounds.x, bounds.y, controlAreaWidth, bounds.height);
 
-    if (isSelected()) {
+    const bool cards = AestraUI::Skin::on() && themeManager.getCurrentTheme().mode == 0; // the new look: each header is a card
+    if (cards) {
+    } else if (isSelected()) {
         // The highlight every list and Arsenal row uses: solid primary (owner, 22 Dec 2026).
         renderer.fillRect(controlColumn, themeManager.getColor("primary"));
     } else if (isHovered()) {
@@ -1539,7 +1542,10 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
         // on top: invisible on near-black (under one RGB step), but on the light theme's white
         // chrome it became a 252 -> 238 glossy bevel on every header, a look from an earlier
         // iteration that nothing else in the app shares (owner, 2026-09-24).
-        renderer.fillRect(controlBounds, baseControlColor);
+        if (cards) {
+            renderer.fillRect(controlBounds, themeManager.getColor("backgroundPrimary"));
+            AestraUI::Depth::card(renderer, headerCard(controlBounds), 8.0f, m_selected);
+        } else renderer.fillRect(controlBounds, baseControlColor);
         // Separator Line between Controls and Timeline (single, quiet boundary)
         renderer.drawLine(
             AestraUI::NUIPoint(controlBounds.right(), controlBounds.y),
@@ -1549,7 +1555,7 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
         );
         
         // Lane color strip (identity)
-        if (lane) {
+        if (lane && !cards) {
             const AestraUI::NUIColor stripColor = ClipPaint::laneIdentity(m_trackManager, *lane);
             const float stripWidth = 3.0f;
             const float stripAlpha = (m_selected || lane->solo) ? 0.82f : 0.40f;
@@ -1567,9 +1573,9 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
 
     // Render Clips (Heavy part)
     m_allClipBounds.clear();
-    m_clipMenuGlyphRects.clear();
-    // Use stored modId for caching check if needed later, but here we just draw
+    m_clipMenuGlyphRects.clear(); m_splitClips.clear();
     if (m_isAutomationRow || !lane) return; // V82-T1: automation rows draw a curve; no lane: removed before a rebuild (#994)
+    drawSplitClips(renderer, bounds, controlAreaWidth); // under the row's own clips, which get the presses
     for (const ClipInstance* clip : orderClips(lane->clips)) {
         drawClipAtPosition(renderer, *clip, bounds, controlAreaWidth);
     }
@@ -1594,7 +1600,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
     // Apply overlay for muted/solo state (Grid Area Only)
     if (m_isPrimaryForLane) {
         const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
-        const bool soloSuppressed = m_anyPlaylistLaneSoloed && lane && !lane->solo;
+        const bool soloSuppressed = m_anyPlaylistLaneSoloed && lane && !m_trackManager->getPlaylistModel().isLaneSoloed(m_laneId);
 
         AestraUI::NUIRect gridArea(
             bounds.x + controlAreaWidth,
@@ -1612,7 +1618,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
         // will not be heard, and that belongs where its clips are.
         float dimAlpha = 0.0f;
         if (soloSuppressed) dimAlpha = std::max(dimAlpha, 0.28f);
-        if (lane && lane->muted && !silencedByComp()) dimAlpha = std::max(dimAlpha, 0.40f);
+        if (lane && m_trackManager->getPlaylistModel().isLaneMuted(m_laneId) && !silencedByComp()) dimAlpha = std::max(dimAlpha, 0.40f);
 
         if (dimAlpha > 0.0f) {
             // Silent means receding. On a light theme that is fading into the bed: black over it made a grey slab.
@@ -1652,17 +1658,20 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     if (m_isAutomationRow) return renderAutomationRowHeader(renderer, controlAreaBounds); // V82-T1
 
     // The header is the bed at rest (a 4% raised wash made a grey that was neither bed nor card); hover lifts it.
-    if (isHovered()) renderer.fillRect(controlAreaBounds, themeManager.getColor("surfaceRaised").withAlpha(0.12f));
+    const bool cards = AestraUI::Skin::on() && themeManager.getCurrentTheme().mode == 0;
+    if (cards) {
+        if (isHovered() && !m_selected) renderer.fillRoundedRect(headerCard(controlAreaBounds), 8.0f, AestraUI::NUIColor::white().withAlpha(0.03f));
+    } else if (isHovered()) renderer.fillRect(controlAreaBounds, themeManager.getColor("surfaceRaised").withAlpha(0.12f));
 
     AestraUI::NUIRect highlightRect = controlAreaBounds;
     highlightRect.height = 1.0f;
-    renderer.fillRect(highlightRect, themeManager.getColor("textPrimary").withAlpha(0.025f));
+    if (!cards) renderer.fillRect(highlightRect, themeManager.getColor("textPrimary").withAlpha(0.025f));
 
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
     // Apply highlight overlay (Selection / Solo / Mute)
-    if (lane) {
-        const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
+    if (lane && !cards) { // a card stays one solid colour; its keys say muted or soloed
+        const bool soloSuppressed = m_anyPlaylistLaneSoloed && !m_trackManager->getPlaylistModel().isLaneSoloed(m_laneId);
 
         if (m_selected) { // the highlight stays one colour; the keys say muted or soloed
         } else if (lane->muted && !silencedByComp()) {
@@ -1690,7 +1699,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     // canvas is pure black, and a dark theme colour at low alpha on black is
     // arithmetically almost nothing — the rule was invisible exactly where the
     // blending complaint came from.
-    renderer.drawLine(
+    if (!cards) renderer.drawLine(
         AestraUI::NUIPoint(bounds.x, bounds.bottom() - 1),
         AestraUI::NUIPoint(bounds.right(), bounds.bottom() - 1),
         1.0f,
@@ -1701,7 +1710,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     // Render the track name directly; track control widgets remain hit targets only.
     // Drawing the button widgets here reintroduces bordered/pill artifacts in cached rows.
     if (m_nameLabel) {
-        m_nameLabel->setTextColor(m_selected ? headerInk(1.0f)
+        m_nameLabel->setTextColor(cards ? themeManager.getColor("textPrimary") : m_selected ? headerInk(1.0f)
                                              : themeManager.getColor("textPrimary").withAlpha(isHovered() ? 0.82f : 0.70f));
         m_nameLabel->onRender(renderer);
     }
@@ -1724,21 +1733,22 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
                 return;
             }
             const auto hit = button->getBounds();
-            constexpr float kKeyW = 19.0f;
-            constexpr float kKeyH = 18.0f;
+            const float kKeyW = m_headerLayout.console ? 20.0f : 19.0f;
+            const float kKeyH = m_headerLayout.console ? 20.0f : 18.0f;
             const AestraUI::NUIRect key(std::round(hit.x + (hit.width - kKeyW) * 0.5f),
                                         std::round(hit.y + (hit.height - kKeyH) * 0.5f), kKeyW, kKeyH);
             const bool hovered = button->isHovered() && button->isEnabled();
-            renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active && !quiet ? activeColor : (hovered ? keyHover : keyRest));
-            constexpr float kLetterSize = 9.5f;
-            renderer.drawTextCentered(letter, key, kLetterSize, active ? (quiet ? activeColor : onActive) : (hovered ? keyInkHover : keyInk));
+            if (cards && (!active || quiet)) AestraUI::Depth::key(renderer, key, m_headerLayout.console ? 6.0f : 5.0f, hovered);
+            else renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active && !quiet ? activeColor : (hovered ? keyHover : keyRest));
+            const float kLetterSize = m_headerLayout.console ? 11.0f : 9.5f;
+            renderer.drawTextCentered(letter, key, kLetterSize, active ? (quiet ? activeColor : onActive) : (hovered || cards ? keyInkHover : keyInk));
         };
 
         // The comp silences its takes; nobody pressed those mutes, so they do not shout.
         drawKey(m_muteButton, "M", lane->muted, themeManager.getColor("muted"), silencedByComp());
         drawKey(m_soloButton, "S", lane->solo, themeManager.getColor("soloed"));
         // Record arm is track-exclusive (FD-14): nested lane rows carry M/S only.
-        if (!m_isNestedLane) {
+        if (!m_isNestedLane && !m_headerLayout.console) { // the new look draws it as a light, in paintHeaderConsole
             auto* armTrack = m_trackManager ? m_trackManager->getTrackForLane(m_laneId) : nullptr;
             const bool isArmed = armTrack && armTrack->armed;
             drawKey(m_recordButton, "R", isArmed, themeManager.getColor("armed"));
@@ -1781,10 +1791,13 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
         renderer.drawText(numberText,
-                          AestraUI::NUIPoint(controlAreaBounds.x + stripWidth + 8.0f,
+                          m_headerLayout.console
+                              ? AestraUI::NUIPoint(std::round(controlAreaBounds.x + 16.0f - renderer.measureText(numberText, numberFontSize).width * 0.5f),
+                                                   std::round(renderer.calculateOpticalTextY({bounds.x, bounds.y + m_headerLayout.centreY - 9.0f, 1.0f, 18.0f}, numberFontSize)))
+                              : AestraUI::NUIPoint(controlAreaBounds.x + stripWidth + 8.0f,
                                              std::round(renderer.calculateOpticalTextY(nameBounds, numberFontSize))),
                           numberFontSize,
-                          m_selected ? headerInk(0.8f) : themeManager.getColor("textSecondary").withAlpha(0.36f));
+                          m_selected ? headerInk(0.8f) : cards ? themeManager.getColor("controlGuide") : themeManager.getColor("textSecondary").withAlpha(0.36f));
     }
 }
 
@@ -1872,66 +1885,12 @@ void TrackUIComponent::onResize(int width, int height) {
 // TrackHeaderLayout.h owns the arithmetic: the name keeps its floor, the chevron is a slot of its own at the row's
 // centre, and the lane counter is what gives way when the header is narrow. This used to be a literal chain whose
 // "name at least 40 px" step drew the name across the chevron at the shipped controls width.
-void TrackUIComponent::layoutHeaderControls() {
-    AestraUI::NUIRect bounds = getBounds();
-
-    auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-    const auto& layout = themeManager.getLayoutDimensions();
-    const float controlAreaWidth = std::min(layout.trackControlsWidth, bounds.width);
-
-    Aestra::Audio::TrackHeader::HeaderRowInput input;
-    input.rowHeight = bounds.height;
-    input.controlsWidth = controlAreaWidth;
-    input.nested = m_isNestedLane; input.hasSourceText = !m_headerSourceLine.empty();
-    input.showChevron = m_expandButton && m_expandButton->isVisible();
-    input.showLaneCount = m_laneCountLabel && m_laneCountLabel->isVisible();
-    input.nameLineHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
-    const Aestra::Audio::TrackHeader::HeaderRowLayout placed = Aestra::Audio::TrackHeader::computeRow(input);
-    m_headerLayout = placed;
-
-    if (m_expandButton) {
-        // A slot that the name could not spare is not a control: keep the hit box at zero size rather than let
-        // an invisible target sit over the label.
-        m_expandButton->setBounds(placed.chevronDrawn
-                                      ? AestraUI::NUIRect(bounds.x + placed.chevronX, bounds.y + placed.chevronY,
-                                                          placed.chevronW, placed.chevronH)
-                                      : AestraUI::NUIRect());
-    }
-
-    // Name label: our bounds are window-absolute, so offset by bounds.x/y
-    if (m_nameLabel) {
-        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.labelX, bounds.y + placed.labelY, placed.labelW,
-                                                 placed.labelH));
-    }
-    if (m_laneCountLabel && m_laneCountIcon) {
-        const float laneIconY = placed.buttonsY + std::max(0.0f, (24.0f - 13.0f) * 0.5f);
-        m_laneCountIcon->setBounds(
-            AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + laneIconY, 13.0f, 13.0f));
-        m_laneCountLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + placed.laneCountY,
-                                                      placed.laneCountW, placed.laneCountH));
-    }
-
-    const float buttonW = Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
-    const float spacing = Aestra::Audio::TrackHeader::HeaderMetrics::kButtonGap;
-    float xCursor = placed.buttonsX;
-    if (m_muteButton) {
-        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-        xCursor += buttonW + spacing;
-    }
-    if (m_soloButton) {
-        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-        xCursor += buttonW + spacing;
-    }
-    if (m_recordButton) {
-        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-    }
-}
-
 // =============================================================================
 // SECTION: Event Handling
 // =============================================================================
 
 bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
+    if (handleHeaderConsole(event)) return true;
     if (handleFadeDrag(event) || handleMuteTool(event) || handleCompSwipe(event) || handleAutomationRowHeaderMouse(event)) return true; // …Mute.cpp, …Comp.cpp, …AutomationRow.cpp
     // 1. Invalidate cache on mouse movement in the control area (button hover feedback).
     if (m_onCacheInvalidationCallback) {
@@ -2604,6 +2563,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
 
     
+    if (event.pressed && isInsideBounds && pressSplitClip(event)) return true; // the split sounds, shown on their track's row
     // PRIORITY 4: Handle clip manipulation in the grid/playlist area only (mouse press)
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && isInsideBounds) {
         // Position relative to local component origin

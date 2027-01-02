@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UnitRow.h"
+#include "DrawnMarks.h"
+#include "../Graphics/NUIDepth.h"
 
 #include "../../AestraCore/include/AestraLog.h"
 #include "AudioEngine.h"
@@ -153,12 +155,11 @@ void UnitRow::setStepCount(int count) {
     invalidateVisuals();
 }
 
-void UnitRow::setFitToWidth(bool fit) {
-    if (fit == m_fitToWidth)
+void UnitRow::setStepWidth(float width, bool scrolls) {
+    if (width == m_stepWidth && scrolls == m_gridScrolls)
         return;
-    m_fitToWidth = fit;
-    if (fit)
-        m_scrollX = 0.0f; // Nothing to page when the whole loop is shown
+    m_stepWidth = width;
+    m_gridScrolls = scrolls;
     invalidateVisuals();
 }
 
@@ -200,7 +201,7 @@ void UnitRow::onRender(NUIRenderer& renderer) {
 
 // A unit reads as its output channel's colour (chip, pads and stripe agree); its own colour is the unrouted fallback.
 NUIColor UnitRow::identityColor() const {
-    return m_mixerRouteColorIndex >= 0 ? colorFromUnitValue(paletteIndexToARGB(m_mixerRouteColorIndex)) : colorFromUnitValue(m_color);
+    return m_mixerRouteColorIndex >= 0 ? colorFromUnitValue(trackPaintARGB(paletteIndexToARGB(m_mixerRouteColorIndex))) : colorFromUnitValue(m_color);
 }
 
 void UnitRow::drawContent(NUIRenderer& renderer) {
@@ -228,11 +229,16 @@ void UnitRow::drawContent(NUIRenderer& renderer) {
     // Ink, variant B: a selected row is the solid lit primary with ink on it (UnitRowLook.h owns every colour here).
     m_look = UnitRowLook::row(themeProps, {m_isSelected, m_isHovered, m_isDropHighlighted, m_isEnabled}, unitAccent);
     if (m_nameLabel) m_nameLabel->setInk(m_look.name, m_look.kind, m_look.kindGuess);
-    renderer.fillRoundedRect(cardBounds, radius, m_look.fill);
+    const bool skinned = Skin::dark();
+    if (skinned) {
+        m_look.kind = themeProps.textMuted;
+        Depth::card(renderer, cardBounds, 7.0f, m_isSelected);
+        if (m_isHovered && !m_isSelected) renderer.fillRoundedRect(cardBounds, 7.0f, NUIColor::white().withAlpha(0.03f));
+    } else renderer.fillRoundedRect(cardBounds, radius, m_look.fill);
     // The unit's colour strip: a short, rounded bar centred on the card's left edge (the mock and the owner's
     // sketch). It is drawn after the outline and starts at the outline itself, so the two conjoin: the bar reads
     // as a thick stretch of the edge, not a pill floating inside the card and not a line running across it.
-    if (m_look.edge.a > 0.0f) renderer.strokeRoundedRect(cardBounds, radius, m_look.edgeWidth, m_look.edge);
+    if (m_look.edge.a > 0.0f && (!skinned || m_isDropHighlighted)) renderer.strokeRoundedRect(cardBounds, radius, m_look.edgeWidth, m_look.edge);
     constexpr float kStripW = 5.0f, kStripInset = 8.0f;
     const NUIRect strip{cardBounds.x, cardBounds.y + kStripInset, kStripW, cardBounds.height - kStripInset * 2.0f};
     renderer.fillRoundedRect(strip, kStripW * 0.5f, unitAccent.withAlpha(m_isEnabled ? 0.95f : 0.35f));
@@ -254,8 +260,9 @@ void UnitRow::drawContent(NUIRenderer& renderer) {
 
     NUIRect contextRect(separatorX + 8.0f, cardBounds.y + 6.0f, cardBounds.right() - separatorX - 2.0f - routeColumn(),
                         cardBounds.height - 12.0f);
-    renderer.setClipRect(intersectRects(paintClip, contextRect)); // scrolled pads and notes stop at the lane, not on the output pill
-    drawContextBlock(renderer, contextRect);
+    const NUIRect laneClip = intersectRects(paintClip, contextRect); // scrolled pads and notes stop at the lane, not on the output pill
+    renderer.setClipRect(laneClip);
+    drawContextBlock(renderer, contextRect, laneClip);
     renderer.clearClipRect();
 }
 
@@ -274,7 +281,8 @@ void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
 
 // A lettered key as the board draws it: a filled key, no outline, solid in its colour when on.
 static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const NUIColor& on, const NUIColor& letter) {
-    renderer.fillRoundedRect(bounds, buttonRadius(bounds.height), active ? on : look.keyFill);
+    if (Skin::dark() && !active) Depth::key(renderer, bounds, 5.0f);
+    else renderer.fillRoundedRect(bounds, buttonRadius(bounds.height), active ? on : look.keyFill);
     renderer.drawTextCentered(label, bounds, 10.0f, active ? letter : look.keyLabel);
 }
 
@@ -316,7 +324,8 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const NUIRect& muteRect = pills[1];
     const NUIRect& soloRect = pills[2];
     // The output chip: a flat 1 px outline with the channel's colour square and its name (the mock).
-    renderer.fillRoundedRect(routeRect, buttonRadius(routeRect.height), theme.getColor("backgroundPrimary")); // the board's pill, not an outline
+    if (Skin::dark()) Depth::key(renderer, routeRect, 6.0f); // a control you press, not a hole
+    else renderer.fillRoundedRect(routeRect, buttonRadius(routeRect.height), theme.getColor("backgroundPrimary")); // the board's pill, not an outline
     if (m_mixerRouteShortLabel == "!") renderer.strokeRoundedRect(routeRect, buttonRadius(routeRect.height), 1.0f, theme.getColor("error").withAlpha(0.75f));
     const NUIColor routeText = theme.getColor("textSecondary");
     if (m_density == Density::Minimal) {
@@ -324,7 +333,7 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     } else {
         // A colour dot for the destination, then its name, cut with an ellipsis to fit.
         NUIColor dot = theme.getColor("textMuted"); // no channel colour yet: neutral, never the selection violet
-        if (m_mixerRouteColorIndex >= 0) dot = colorFromUnitValue(paletteIndexToARGB(m_mixerRouteColorIndex));
+        if (m_mixerRouteColorIndex >= 0) dot = colorFromUnitValue(trackPaintARGB(paletteIndexToARGB(m_mixerRouteColorIndex)));
         std::string label = m_mixerRouteName;
         const float room = UnitRowLook::routeChipTextRoom(routeRect.width);
         const bool cut = renderer.measureText(label, 10.5f).width > room;
@@ -340,7 +349,7 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     drawSoloIcon(renderer, soloRect, m_isSolo, engaged);
 }
 
-void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
+void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds, const NUIRect& clip) {
     auto& theme = NUIThemeManager::getInstance();
     struct NoteSpan {
         int startStep{0};
@@ -353,7 +362,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
 
     const auto& themeProps = theme.getCurrentTheme();
     const NUIRect contentCard(bounds.x, bounds.y, std::max(0.0f, bounds.width), std::max(0.0f, bounds.height));
-    renderer.fillRoundedRect(contentCard, 5.0f, theme.getColor("backgroundPrimary")); // the board's lane well
+    if (Skin::dark()) Depth::bed(renderer, contentCard, 6.0f);
+    else renderer.fillRoundedRect(contentCard, 5.0f, theme.getColor("backgroundPrimary")); // the board's lane well
 
     const float lanePadding = 6.0f;
     const NUIRect timelineStrip(contentCard.x + lanePadding, contentCard.y + lanePadding,
@@ -368,6 +378,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     // Clamp scroll
     float maxScroll = std::max(0.0f, totalWidth - availWidth);
     m_scrollX = std::max(0.0f, std::min(m_scrollX, maxScroll));
+    const bool longer = maxScroll > 0.5f; // there is more loop than lane: it stops at the lane's padding, as Fit's pads do
+    if (longer) renderer.setClipRect(intersectRects(clip, {timelineStrip.x, contentCard.y, timelineStrip.width, contentCard.height}));
 
     // === Fetch Active Steps ===
     std::vector<int> activeSteps;
@@ -415,7 +427,12 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     // transport is currently over so the user can track it and time their edits.
     const double playBeat = playheadBeatInPattern();
     const int playStep = (playBeat >= 0.0) ? static_cast<int>(std::floor(playBeat / 0.25)) : -1;
-    const auto pads = UnitRowLook::pads(themeProps); // neutral pads: violet is only ever the selection and the playhead
+    auto pads = UnitRowLook::pads(themeProps);
+    if (Skin::dark()) { // a lit pad is the sound's own colour, the pads at rest two quiet greys
+        pads.active = identityColor();
+        pads.restEven = NUIColor::fromHex(0x2b2a29);
+        pads.restOdd = NUIColor::fromHex(0x424140);
+    } // neutral pads: violet is only ever the selection and the playhead
 
     // Design Spec, Arsenal (locked 13 Nov): resting pads come in beat groups of four that alternate shade (beats 1, 3
     // surfaceTertiary; 2, 4 surfaceRaised), so "the 2" is a place you see, not count to. No pad outlines.
@@ -425,7 +442,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     if (m_type == Aestra::Audio::UnitType::Sampler && !noteRollMode) {
         const NUIColor activeFill = pads.active;
         const float cellGap = padGap(stepWidth);
-        const float cellRadius = 2.0f; // flat pads (the Arsenal mock: sharp, opaque)
+        const float cellRadius = Skin::dark() ? 3.5f : 2.0f; // flat pads (the Arsenal mock: sharp, opaque)
         const float cellHeight = std::max(10.0f, timelineStrip.height - 6.0f);
         const float cellY = timelineStrip.y + (timelineStrip.height - cellHeight) * 0.5f;
 
@@ -456,10 +473,13 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                 const float fillH = std::max(2.0f, cellHeight * v);
                 const NUIRect velRect(cellX, cellY + cellHeight - fillH, cellWidth, fillH);
                 renderer.fillRoundedRect(velRect, cellRadius, cellFill);
+            } else if (Skin::dark() && !isSelected) {
+                Depth::pad(renderer, cellRect, cellRadius, cellFill);
             } else {
                 renderer.fillRoundedRect(cellRect, cellRadius, cellFill);
             }
-            if (isActive && !isSelected) {
+            if (isActive && Skin::tactile()) renderer.drawInnerShadow(cellRect, cellRadius, 1.0f, 0.5f, NUIColor::white().withAlpha(0.33f), true);
+            if (isActive && !isSelected && !Skin::dark()) {
                 // Subtle inner rim keeps adjacent active pads legible as
                 // individual steps instead of one merged bar.
                 renderer.strokeRoundedRect(cellRect, cellRadius, 1.0f,
@@ -578,6 +598,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
             }
         }
     }
+
+    if (longer && m_type != Aestra::Audio::UnitType::Audio) Marks::fadeCutEnds(renderer, timelineStrip, m_scrollX, maxScroll);
 
     if (!unitHasContent && m_isHovered) {
         std::string emptyLabel = "Drop a sample or open Step Editor";
@@ -724,19 +746,13 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                 invalidateVisuals();
                 return true;
             }
-            if (m_fitToWidth) {
+            if (!m_gridScrolls) {
                 // Whole loop is on screen — nothing to scroll horizontally, so
                 // let the wheel bubble up to the panel's vertical list scroll.
                 return false;
             }
-            if (m_onGridScroll) {
-                // Panel owns the shared offset: it clamps against the loop
-                // width and pushes the result to every row + the header.
-                m_onGridScroll(-delta * 40.0f);
-            } else {
-                // Horizontal scroll for step grid (clamped against content in draw)
-                m_scrollX = std::max(0.0f, m_scrollX - delta * 40.0f);
-            }
+            if (m_onGridScroll) m_onGridScroll(-delta * 40.0f); // the panel owns the offset and pushes it to every row
+            else m_scrollX = std::max(0.0f, m_scrollX - delta * 40.0f); // clamped against the content in draw
             invalidateVisuals();
             return true;
         }
@@ -1874,6 +1890,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
             return;
         showDeleteConfirmation(pos);
     });
+    addSoundColors(*m_rowContextMenu, m_trackManager, m_getSelectedUnitIds ? m_getSelectedUnitIds() : std::vector<Aestra::Audio::UnitID>{}, m_unitId);
 
     attachAndShowContextMenu(this, m_rowContextMenu, pos);
 }

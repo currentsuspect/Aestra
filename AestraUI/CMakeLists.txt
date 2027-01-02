@@ -27,6 +27,8 @@ set(AESTRAUI_CORE_SOURCES
     Core/NUITheme.cpp
     Core/NUIAnimation.h
     Core/NUIAnimation.cpp
+    Core/NUISkin.h
+    Core/NUISkin.cpp
     Core/NUIThemeSystem.h
     Core/NUIThemeSystem.cpp
     Core/NUIAdaptiveFPS.h
@@ -144,10 +146,9 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UnitRow.cpp
     Widgets/UnitRowPadPick.cpp
     Widgets/UnitRowRouting.cpp
+    Widgets/UnitRowPadPick.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
-    Widgets/UnitColorPicker.h
-    Widgets/UnitColorPicker.cpp
     Widgets/PluginBrowserPanel.h
     Widgets/PluginBrowserPanel.cpp
     Widgets/PluginBrowserFavorites.cpp

@@ -83,6 +83,7 @@ public:
     void refreshChannels();
 
     /// Strip density and the Group-by-output switch (FD-28 points 1 and 4). Both persist per user.
+    Aestra::Components::PaletteInsertTarget insertTarget(uint32_t channelId); ///< the full plugin list, inserting on this channel
     void goToChannel(uint32_t channelId); ///< selects it and scrolls it into view
     void setDensity(MixerDensity density);
     MixerDensity density() const { return m_density; }
@@ -216,6 +217,8 @@ private:
     bool channelLayoutMatchesViewModel() const;
     NUIRect getMinimapRect() const;
     float getChannelViewportWidth() const;
+    float stripsLeft() const;
+    float trailingMargin() const;
     float getChannelContentWidth() const;
     float getChannelMaxScroll() const;
     void updateNavigator();

@@ -12,6 +12,7 @@
 #include "NUIThemeSystem.h"
 #include "MixerViewModel.h"
 #include "MeterSnapshot.h"
+#include "Commands/SetColorCommand.h"
 #include "Commands/SetVolumeCommand.h"
 #include "../../AestraCore/include/AestraUnifiedProfiler.h"
 #include "Commands/SetMuteCommand.h"
@@ -134,19 +135,9 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
             m_inspector->setActiveTab(UIMixerInspector::Tab::Inserts);
         }
         if (!onBrowseAllPlugins || !m_viewModel) return;
-        // The full list inserts on the channel the finder was opened for, named on its button; by id, so a
-        // channel removed meanwhile is a no-op rather than a dangling pointer.
-        Aestra::Components::PaletteInsertTarget target;
         // The channel the finder was opened for, not the selection now: the routing map can change the selection
         // while the finder stays open (CodeRabbit, #1512).
-        if (const auto* ch = m_viewModel->getChannelById(m_finderChannelId)) {
-            const uint32_t id = ch->id;
-            target.label = "Insert on " + channelDisplayName(id, ch->name);
-            target.insert = [this, id](const std::string& pluginId, const std::string&) {
-                loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(id) : nullptr, pluginId);
-            };
-        }
-        onBrowseAllPlugins(searchQuery, std::move(target));
+        onBrowseAllPlugins(searchQuery, insertTarget(m_finderChannelId));
     };
     m_pluginDropdown->onScanRequested = [this]() {
         if (onScanPlugins) onScanPlugins();
@@ -276,6 +267,12 @@ void UIMixerPanel::refreshChannels()
         };
 
         strip->onRenameRequested = [this](uint32_t channelId, const NUIRect& plate) { beginChannelRename(channelId, plate); };
+        strip->onColorPicked = [this](uint32_t channelId, int index) {
+            if (!m_trackManager) return;
+            auto color = std::make_shared<Aestra::Audio::SetColorCommand>(*m_trackManager, index, paletteIndexToARGB(index));
+            color->channel(channelId);
+            m_trackManager->getCommandHistory().pushAndExecute(color);
+        };
         strip->onGoToSounds = [this](uint32_t channelId) { goToChannel(channelId); };
         strip->onDeleteRequested = [this](uint32_t channelId) { if (onDeleteChannelRequested) onDeleteChannelRequested(channelId); };
 
@@ -332,7 +329,7 @@ UIMixerPanel::TrailingLayout UIMixerPanel::trailingLayout(Layout::NUILayoutRecor
     const float stripY = bounds.y + 2.0f + TOOLBAR_H + std::max(navigatorBlock(), MINIMAP_GAP);
     const float stripHeight = std::max(MIXER_MIN_CHANNEL_HEIGHT, bounds.bottom() - stripY - PADDING);
 
-    // Master flush against the trailing edge (edgeMargin 0); inspector one
+    // Master against the trailing edge (trailingMargin()); inspector one
     // spacing gap further in. Nearest-to-edge first, matching
     // arrangeTrailingRow's own convention.
     const Layout::NUILocalRect container(bounds.x, stripY, bounds.width, stripHeight);
@@ -340,7 +337,7 @@ UIMixerPanel::TrailingLayout UIMixerPanel::trailingLayout(Layout::NUILayoutRecor
     if (recorder) {
         recorder->scope("trailing");
     }
-    const auto rects = Layout::arrangeTrailingRow(container, widths, stripHeight, STRIP_SPACING, 0.0f, recorder);
+    const auto rects = Layout::arrangeTrailingRow(container, widths, stripHeight, STRIP_SPACING, trailingMargin(), recorder);
 
     // The row is already computed in this panel's own coordinate space
     // (bounds.x/bounds.y are folded into `container` above), so there is no
@@ -402,7 +399,7 @@ void UIMixerPanel::updateNavigator()
         tick.x = left;
         tick.w = stripWidth();
         if (ch) {
-            const uint32_t argb = ch->trackColorIndex >= 0 ? paletteIndexToARGB(ch->trackColorIndex) : 0xFF808080u;
+            const uint32_t argb = ch->trackColorIndex >= 0 ? trackPaintARGB(paletteIndexToARGB(ch->trackColorIndex)) : 0xFF808080u;
             tick.color = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
             tick.level = MixerScale::norm(std::max(ch->smoothedPeakL, ch->smoothedPeakR));
             tick.clipped = ch->clipLatchL || ch->clipLatchR;
@@ -557,7 +554,7 @@ void UIMixerPanel::layoutMeters()
     }
 
     // Layout channel strips to the left, keeping them out of the inspector/master area.
-    const float left = bounds.x;
+    const float left = stripsLeft();
     const float right = trailing.inspectorRect.x - STRIP_SPACING;
     const float maxScroll = getChannelMaxScroll();
     m_scrollX = safeClampMixerScroll(m_scrollX, maxScroll);
@@ -605,7 +602,7 @@ void UIMixerPanel::renderGroupBands(NUIRenderer& renderer)
     for (const auto& band : m_groupBands) {
         NUIColor color = theme.getColor("textSecondary"); // a group without a colour is a neutral band
         if (!band.master && band.colorIndex >= 0) {
-            const uint32_t argb = paletteIndexToARGB(band.colorIndex);
+            const uint32_t argb = trackPaintARGB(paletteIndexToARGB(band.colorIndex));
             color = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
         } else if (band.master) {
             color = theme.getColor("textSecondary");
@@ -771,6 +768,7 @@ void UIMixerPanel::renderBed(NUIRenderer& renderer)
     const auto bounds = getBounds();
     const float y = getMinimapRect().bottom() + MINIMAP_GAP * 0.5f;
     const NUIRect bed{bounds.x, y, bounds.width, std::max(0.0f, bounds.bottom() - y)};
+    if (Skin::dark()) return; // the strips are cards on the panel itself
     if (!bed.isEmpty())
         Depth::bed(renderer, bed, 0.0f, m_backgroundColor, Depth::Cut::Deep);
 }
@@ -780,8 +778,8 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
     AESTRA_ZONE("Mixer_Render");
     auto bounds = getBounds();
 
-    // Background
-    renderer.fillRect(bounds, m_backgroundColor);
+    // Background: in the new look the strips are cards on the window's own surface
+    if (!Skin::dark()) renderer.fillRect(bounds, m_backgroundColor);
 
     if (m_toolbar) m_toolbar->onRender(renderer);
 
@@ -791,10 +789,10 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
 
     // Render channel strips with a clip so they never draw into the inspector/master area.
     const TrailingLayout trailing = trailingLayout();
-    const float channelW = std::max(0.0f, (trailing.inspectorRect.x - STRIP_SPACING) - (bounds.x));
+    const float channelW = std::max(0.0f, (trailing.inspectorRect.x - STRIP_SPACING) - stripsLeft());
     const NUIRect minimapRect = getMinimapRect();
     const float channelY = minimapRect.bottom() + MINIMAP_GAP;
-    const NUIRect channelClip(bounds.x, channelY, channelW, std::max(0.0f, bounds.bottom() - channelY));
+    const NUIRect channelClip(stripsLeft(), channelY, channelW, std::max(0.0f, bounds.bottom() - channelY));
 
     // The scale lives left of the clipped strip area, so it is drawn before the clip is set.
 
@@ -962,7 +960,7 @@ bool UIMixerPanel::onMouseEvent(const NUIMouseEvent& event)
         const float maxScroll = getChannelMaxScroll();
         const float channelY = minimapRect.bottom() + MINIMAP_GAP;
 
-        const NUIRect channelClip(bounds.x, channelY, visibleW, std::max(0.0f, bounds.bottom() - channelY));
+        const NUIRect channelClip(stripsLeft(), channelY, visibleW, std::max(0.0f, bounds.bottom() - channelY));
         if (maxScroll > 0.0f && channelClip.contains(event.position)) {
             constexpr float SCROLL_PX = 60.0f;
             m_targetScrollX = std::clamp(m_targetScrollX - static_cast<float>(event.wheelDelta) * SCROLL_PX, 0.0f, maxScroll);
@@ -977,7 +975,7 @@ bool UIMixerPanel::navigatorShown() const
 {
     // Derived from the layout constants rather than trailingLayout(), which itself needs the navigator's height.
     const auto bounds = getBounds();
-    const float viewport = bounds.width - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f;
+    const float viewport = bounds.right() - trailingMargin() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f;
     return getChannelContentWidth() > viewport + 0.5f;
 }
 
@@ -990,21 +988,44 @@ NUIRect UIMixerPanel::getMinimapRect() const
 {
     // The navigator's rect (zero height when channels fit): kept under its old name for the callers below.
     const auto bounds = getBounds();
-    const float width = std::max(0.0f, bounds.width - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f);
+    const float width = std::max(0.0f, bounds.right() - trailingMargin() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f);
     const float h = navigatorShown() ? UIMixerNavigator::heightFor(m_grouping.grouped()) : 0.0f;
-    return NUIRect(bounds.x, bounds.y + 2.0f + TOOLBAR_H, width, h);
+    return NUIRect(stripsLeft(), bounds.y + 2.0f + TOOLBAR_H, width, h);
+}
+
+float UIMixerPanel::stripsLeft() const
+{
+    return getBounds().x + (Skin::dark() ? STRIP_SPACING : 0.0f); // the new look's selection ring needs room beside the first strip
+}
+
+float UIMixerPanel::trailingMargin() const
+{
+    return Skin::dark() ? STRIP_SPACING : 0.0f; // and the same room beside the master
 }
 
 float UIMixerPanel::getChannelViewportWidth() const
 {
     const auto bounds = getBounds();
     const TrailingLayout trailing = trailingLayout();
-    return std::max(0.0f, (trailing.inspectorRect.x - STRIP_SPACING) - (bounds.x));
+    return std::max(0.0f, (trailing.inspectorRect.x - STRIP_SPACING) - stripsLeft());
 }
 
 float UIMixerPanel::getChannelContentWidth() const
 {
     return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + CHANNEL_SPACING) - CHANNEL_SPACING) + groupGapsWidth();
+}
+
+// Named on the list's button, and found again by id, so a channel removed meanwhile is a no-op rather than a dangling pointer.
+Aestra::Components::PaletteInsertTarget UIMixerPanel::insertTarget(uint32_t channelId)
+{
+    Aestra::Components::PaletteInsertTarget target;
+    if (const auto* ch = m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr) {
+        target.label = "Insert on " + channelDisplayName(channelId, ch->name);
+        target.insert = [this, channelId](const std::string& pluginId, const std::string&) {
+            loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr, pluginId);
+        };
+    }
+    return target;
 }
 
 void UIMixerPanel::goToChannel(uint32_t channelId)
@@ -1014,7 +1035,7 @@ void UIMixerPanel::goToChannel(uint32_t channelId)
     const auto* strip = stripForChannel(channelId);
     if (!strip) return; // the master is always in view
     // Where it is in the row, whatever the scroll is now; then the least that shows all of it.
-    const float x = strip->getBounds().x - getBounds().x + m_scrollX;
+    const float x = strip->getBounds().x - stripsLeft() + m_scrollX;
     const float w = strip->getBounds().width, view = getChannelViewportWidth();
     if (x < m_targetScrollX) m_targetScrollX = x;
     else if (x + w > m_targetScrollX + view) m_targetScrollX = x + w - view;

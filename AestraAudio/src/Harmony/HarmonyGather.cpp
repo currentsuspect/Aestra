@@ -36,7 +36,7 @@ std::vector<HarmonyNote> gatherArrangementNotes(TrackManager& tracks, double fro
     const PatternManager& patterns = tracks.getPatternManager();
     for (size_t i = 0; i < playlist.getLaneCount(); ++i) {
         const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(i));
-        if (!lane || lane->muted)
+        if (!lane || playlist.isLaneMuted(lane->id))
             continue;
         for (const ClipInstance& clip : lane->clips) {
             if (!clip.patternId.isValid() || clip.edits.muted || clip.durationBeats <= 0.0)

@@ -62,6 +62,10 @@ public:
     void popTransform() override;
     void setClipRect(const NUIRect& rect) override;
     void clearClipRect() override;
+    void setRoundClip(const NUIRect& rect, float radius) override;
+    void clearRoundClip() override;
+    void setCovered(const NUIRect& rect, float radius) override;
+    void clearCovered() override;
     void setOpacity(float opacity) override;
 
     // Debug
@@ -195,6 +199,7 @@ private:
         int32_t textTexelSizeLoc = -1;
         int32_t textSharpenLoc = -1;
         int32_t textGammaLoc = -1;
+        int32_t roundClipLoc = -1, roundClipRadiusLoc = -1;
     };
     
     // Transform stack
@@ -205,6 +210,8 @@ private:
     void createBuffers();
     void initializeTextRendering();
     bool loadFont(const std::string& fontPath);
+    void matchFontToSkin();
+    bool fontWeightFixed_ = false;
     void renderTextWithFont(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor& color);
     void drawCharacterPixels(char c, float x, float y, float width, float height, const NUIColor& color, float scale);
     void drawCleanCharacter(char c, float x, float y, float width, float height, const NUIColor& color);
@@ -282,6 +289,11 @@ private:
                   float rw = 0.0f, float rh = 0.0f, 
                   float qw = 0.0f, float qh = 0.0f,
                   float radius = 0.0f, float blur = 0.0f, float strokeWidth = 0.0f, float type = 0.0f);
+    /// Draws only the band of an edge-only shape (outline, inner shadow) or of one about to be covered (setCovered), when
+    /// the empty middle is worth skipping. The pixels are the same. False: draw the whole quad.
+    bool addHollowQuad(const NUIRect& quad, const NUIColor& color, float w, float h, float radius, float blur, float strokeWidth,
+                       float type);
+    NUIRect covered_{0.0f, 0.0f, 0.0f, 0.0f};
     void addQuad(const NUIRect& rect, const NUIColor& color,
                  float rw = 0.0f, float rh = 0.0f, 
                  float qw = 0.0f, float qh = 0.0f,
@@ -296,6 +308,10 @@ private:
     bool batching_ = false;
     uint32_t drawCallCount_ = 0;  // Draw call tracking
     bool scissorEnabled_ = false;
+    float roundClip_[4] = {}; ///< left, bottom, right, top in GL pixels
+    float roundClipRadius_ = 0.0f; ///< 0: no round clip
+    float roundClipBackup_ = 0.0f;
+    void sendRoundClip(); ///< to the bound shader, before a draw
     bool debugTextBounds_ = false;
     bool framebufferSRGBEnabled_ = false;
     float textContrast_ = 1.0f;

@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/NUISkin.h"
 #include "NUIComponent.h"
 #include "NUIDoubleClick.h"
 #include "NUITypes.h"
@@ -402,10 +403,10 @@ public:
 
     /// Rows the rack draws (populated slots plus the add row) and each row's height, so a host can size it to fit.
     int visibleRowCount() const { return visibleSlotCount(); }
-    static constexpr float rowHeight() { return SLOT_HEIGHT; }
+    static float rowHeight() { return Skin::on() ? 40.0f : SLOT_HEIGHT; } // the new look's rows are cards, 36 px and a gap
     /// The rack height that fits `rows` rows with an even gap around them.
-    static constexpr float heightForRows(int rows) {
-        return static_cast<float>(rows) * SLOT_HEIGHT - kRowGap + 2.0f * kWellInset;
+    static float heightForRows(int rows) {
+        return static_cast<float>(rows) * rowHeight() - rowGap() + 2.0f * wellInset();
     }
 
 private:
@@ -476,8 +477,10 @@ private:
 
     static constexpr float SLOT_HEIGHT = 34.0f; // row pitch: a 28px row plus the gap to the next
     static constexpr float kRowGap = 6.0f;
+    static float rowGap() { return Skin::on() ? 4.0f : kRowGap; }
     /// A row's gap to the well's edge, the same on all four sides and the same as the gap between rows.
     static constexpr float kWellInset = 6.0f;
+    static float wellInset() { return Skin::on() ? 0.0f : kWellInset; }
     /// What a slot's dry/wet knob returns to on a double-click: fully wet, the value a
     /// freshly inserted plugin starts at (EffectSlot::dryWetMix, InsertViewModel::mix).
     static constexpr float kDefaultDryWet = 1.0f;

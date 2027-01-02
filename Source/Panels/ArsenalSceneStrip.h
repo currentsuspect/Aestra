@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Models/PatternManager.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "NUIDoubleClick.h"
@@ -267,9 +268,15 @@ public:
             const auto& scene = m_scenes[p.index];
             const bool selected = std::find(m_selectedPatterns.begin(), m_selectedPatterns.end(), scene.id) != m_selectedPatterns.end();
             const bool hovered = !selected && m_hover.kind == Hit::Kind::Scene && m_hover.id == scene.id; // the unit rows' hover: raised fill, faint accent line
-            const auto look = AestraUI::UnitRowLook::sceneTile(theme.getCurrentTheme(), selected, hovered); // selected = the lit primary, ink label
+            const bool open = AestraUI::Skin::dark() && scene.id == m_activeId; // raised is open: also when the Patterns list opened it
+            const auto look = AestraUI::UnitRowLook::sceneTile(theme.getCurrentTheme(), selected || open, hovered); // selected = the lit primary, ink label
+            if (AestraUI::Skin::dark()) {
+                if (selected || open) AestraUI::Depth::key(renderer, r, 7.0f);
+                else AestraUI::Depth::bed(renderer, r, 7.0f);
+            } else {
             renderer.fillRoundedRect(r, tileRadius, look.fill);
             renderer.strokeRoundedRect(r, tileRadius, 1.0f, look.edge);
+            }
             renderer.setClipRect(AestraUI::intersectRects(view, r));
             renderer.drawText(fitName(renderer, scene.name, tp.fontSizeXS + 1.0f, r.width - 24.0f), {r.x + 12.0f, r.y + 4.0f}, tp.fontSizeXS + 1.0f, look.label);
             const float tw = r.width - 24.0f, bw = tw / static_cast<float>(kThumbBars), maxH = 6.0f;
@@ -283,12 +290,17 @@ public:
         renderer.clearClipRect();
         const auto add = addRect();
         const bool addHot = m_hover.kind == Hit::Kind::Add;
-        renderer.fillRoundedRect(add, tileRadius, theme.getColor(addHot ? "surfaceRaised" : "surfaceTertiary"));
+        if (AestraUI::Skin::dark()) AestraUI::Depth::key(renderer, add, 6.0f, addHot);
+        else renderer.fillRoundedRect(add, tileRadius, theme.getColor(addHot ? "surfaceRaised" : "surfaceTertiary"));
         // A drawn plus, so both arms are the same length and weight and sit dead centre (a font "+" sat off-centre and thin).
         const AestraUI::NUIColor plus = theme.getColor(addHot ? "textPrimary" : "textSecondary").withAlpha(0.9f);
         const float cx = add.x + add.width * 0.5f, cy = add.y + add.height * 0.5f, arm = 5.0f;
-        renderer.drawLine({cx - arm, cy}, {cx + arm, cy}, 1.5f, plus);
-        renderer.drawLine({cx, cy - arm}, {cx, cy + arm}, 1.5f, plus);
+        if (AestraUI::Skin::dark()) {
+            AestraUI::Marks::plus(renderer, cx, cy, plus);
+        } else {
+            renderer.drawLine({cx - arm, cy}, {cx + arm, cy}, 1.5f, plus);
+            renderer.drawLine({cx, cy - arm}, {cx, cy + arm}, 1.5f, plus);
+        }
         const auto lay = headerLayout(m_rect);
         const auto& track = lay.track;
         const float font = tp.fontSizeXS + 1.0f;
@@ -317,6 +329,11 @@ public:
         // The one primary button: the accent itself. `selected` is only a pale wash in most themes, and it looked disabled there.
         const auto& pl = lay.place;
         const bool placeHot = m_hover.kind == Hit::Kind::Place;
+        if (AestraUI::Skin::dark()) {
+            AestraUI::Depth::ObjectLook look;
+            look.base = theme.getColor(placeHot ? "primaryHover" : "primary");
+            AestraUI::Depth::object(renderer, pl, 7.0f, look);
+        } else
         renderer.fillRoundedRect(pl, AestraUI::buttonRadius(pl.height), theme.getColor(placeHot ? "primaryHover" : "primary"));
         const auto buttonText = theme.getColor("textOnPrimary");
         const auto mode = ArsenalResponsive::rightFor(m_rect.width, kAddW + kGap).place;

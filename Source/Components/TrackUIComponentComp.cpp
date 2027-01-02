@@ -29,7 +29,7 @@ long long nowMs() {
 
 bool laneHoldsClips(const PlaylistModel& playlist, PlaylistLaneID id) {
     const PlaylistLane* lane = const_cast<PlaylistModel&>(playlist).getLane(id);
-    return lane && !lane->clips.empty();
+    return lane && lane->soundUnit == 0 && !lane->clips.empty(); // a split sound is no take
 }
 } // namespace
 
@@ -40,7 +40,7 @@ bool TrackUIComponent::isCompTakeLane() const {
     auto& playlist = m_trackManager->getPlaylistModel();
     const PlaylistLane* lane = playlist.getLane(m_laneId);
     const Track* track = lane ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    if (!track || m_laneId == track->compLaneId || lane->clips.empty())
+    if (!track || m_laneId == track->compLaneId || lane->soundUnit != 0 || lane->clips.empty())
         return false;
     size_t withClips = 0;
     for (const PlaylistLaneID& id : track->laneIds)
@@ -56,7 +56,7 @@ void TrackUIComponent::syncName(const std::string& name) {
     const Track* track = lane ? m_trackManager->getTrack(lane->trackId) : nullptr;
     if (m_isNestedLane && track) {
         // Smaller than its track's name: it belongs to the track. A recording's file name never shows.
-        if (track->compLaneId.isValid() || isRecordingFileName(name)) shown = takeLaneName(*track, *lane);
+        if ((track->compLaneId.isValid() && lane->soundUnit == 0) || isRecordingFileName(name)) shown = takeLaneName(*track, *lane);
         m_nameLabel->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize("s"));
     }
     if (m_nameLabel->getText() == shown) return;

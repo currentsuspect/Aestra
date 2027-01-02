@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Core/NUIOklch.h"
+#include "../Core/NUISkin.h"
 #include "../Core/NUITypes.h"
 
 #include <algorithm>
@@ -60,6 +61,19 @@ inline uint32_t paletteIndexToARGB(int index) {
 }
 
 /**
+ * @brief The colour to PAINT for a stored track colour. The new look (NUISkin.h) draws the palette cleaner, as judged on the
+ * owner's TV on 29 Dec 2026. Never store the result: a song keeps the palette's own value, so it opens the same in any look.
+ */
+inline uint32_t trackPaintARGB(uint32_t stored) {
+    if (!Skin::on()) return stored;
+    static constexpr uint32_t CLEAN[PALETTE_SIZE] = {0xFF0CC795, 0xFFB88EFC, 0xFFFF8300, 0xFFFF5A45, 0xFF0C9FF2,
+                                                     0xFF82C21A, 0xFFF0469B, 0xFF8AA1FC, 0xFFE6AE00, 0xFF00B9CF};
+    for (int i = 0; i < PALETTE_SIZE; ++i)
+        if ((stored & 0xFFFFFFu) == (TRACK_PALETTE[i] & 0xFFFFFFu)) return CLEAN[i];
+    return stored;
+}
+
+/**
  * @brief Pull a raw palette hue back to the timeline's restrained tone.
  *
  * TRACK_PALETTE stores identity hues at full strength. Nothing should paint
@@ -88,6 +102,7 @@ inline NUIColor restrainDawColor(const NUIColor& color, float brightnessScale, f
  * lane reads as one colour in both.
  */
 inline NUIColor restrainLaneIdentityColor(const NUIColor& color, float alpha) {
+    if (Skin::on()) return color.withAlpha(std::max(alpha, 0.9f)); // never a faded track colour
     return restrainDawColor(color, 0.84f, 0.62f, alpha);
 }
 

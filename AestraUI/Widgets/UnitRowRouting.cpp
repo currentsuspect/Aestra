@@ -36,7 +36,7 @@ void UnitRow::addMixerRouteItems(NUIContextMenu& menu) {
         auto row = std::make_shared<NUIContextMenuItem>(label, NUIContextMenuItem::Type::Checkbox); // tick in the shared slot
         row->setChecked(id == m_mixerChannelId);
         row->setOnClick([this, id]() { routeToMixerChannel(id); });
-        if (paletteIndex >= 0) row->setSwatch(NUIColor::fromARGB(paletteIndexToARGB(paletteIndex))); // the channel's own colour
+        if (paletteIndex >= 0) row->setSwatch(NUIColor::fromARGB(trackPaintARGB(paletteIndexToARGB(paletteIndex)))); // the channel's own colour
         return row;
     };
     menu.addItem(item(Aestra::Audio::MASTER_MIXER_CHANNEL_ID, "Master", -1));

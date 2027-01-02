@@ -903,7 +903,48 @@ void testRowsAreOneSelection() {
           "a lone pick is the one selection, so Escape and other surfaces can clear it");
 }
 
+// The Patterns tab draws its own list over the sounds, and passes on what it has no use for (2 Jan 2027: hovering its
+// header lit a file behind it and left the hand on the pointer).
+void testPatternsTabCoversTheSounds() {
+    Sandbox box("patterns-tab");
+    auto browser = makeBrowser();
+    CHECK(waitForScan(*browser), "initial scan finishes");
+    browser->navigateTo((box.home / "Downloads").string());
+    CHECK(waitForScan(*browser), "Downloads scan finishes");
+    Aestra::SelectionModel model; // a click on a row takes the one selection; the row a scan picks does not
+    browser->setSelectionModel(&model);
+    const auto took = [&]() { return model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows; };
+    Aestra::Testing::NullRenderer renderer;
+    const auto clickTopRow = [&]() {
+        model.select(Aestra::SelectionSurface::ArsenalUnits, {7}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+        browser->onRender(renderer);
+        const auto list = browser->computeBrowserLayout().list;
+        AestraUI::NUIMouseEvent press;
+        press.position = {list.x + 40.0f, list.y + 6.0f};
+        press.button = AestraUI::NUIMouseButton::Left;
+        press.pressed = true;
+        browser->onMouseEvent(press);
+        press.pressed = false;
+        press.released = true;
+        browser->onMouseEvent(press);
+    };
+    browser->selectNavAction(FileBrowser::BrowserNavAction::Patterns);
+    clickTopRow();
+    CHECK(!took(), "a click the pattern list leaves alone picks no file behind it");
+    browser->selectNavAction(FileBrowser::BrowserNavAction::CustomPlace);
+    clickTopRow();
+    CHECK(took(), "(control) the same click on the sounds picks one");
+
+    // A floating panel takes the move that leaves the browser: only notePointer() tells it.
+    const auto bounds = browser->getBounds();
+    browser->notePointer({bounds.x + 40.0f, bounds.y + 200.0f});
+    CHECK(browser->isHovered(), "inside, it stays hovered");
+    browser->notePointer({bounds.right() + 300.0f, bounds.y + 200.0f});
+    CHECK(!browser->isHovered(), "gone, it lets go of its row and its cursor");
+}
+
 int main() {
+    testPatternsTabCoversTheSounds();
     testRowsAreOneSelection();
     testThemeChangeReachesTheBrowser();
     testNaturalCompare();

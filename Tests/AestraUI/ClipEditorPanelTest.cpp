@@ -479,7 +479,7 @@ void testHierarchyAndTextFit() {
         check(has(t), std::string("draws \"") + t + "\"");
     bool help = false;
     for (const auto& r : renderer.texts)
-        help = help || r.text.rfind("Drag the violet handles to trim", 0) == 0;
+        help = help || r.text.rfind("Drag the handles to trim", 0) == 0;
     check(help, "draws the help line under the hero");
     bool allIn = true, centredFit = true;
     for (const auto& r : renderer.texts) {

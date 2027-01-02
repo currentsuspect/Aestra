@@ -77,10 +77,12 @@ void UIParamBar::onRender(NUIRenderer& renderer) {
         bar = NUIRect{b.x + 5.0f, b.y + b.height * 0.5f - 2.0f, std::max(1.0f, b.width - 10.0f), 4.0f};
     } else {
         if (!m_label.empty())
-            renderer.drawText(m_label, {b.x, b.y + (b.height - kFont) * 0.5f - 1.0f}, kFont, muted.withAlpha(0.9f));
+            renderer.drawText(m_label, {b.x, renderer.labelTop(b.y + b.height * 0.5f, kFont, b.y + (b.height - kFont) * 0.5f - 1.0f)}, kFont, muted.withAlpha(0.9f));
         const std::string valueText = m_formatter ? m_formatter(m_value) : std::to_string(m_value);
         const float w = renderer.measureText(valueText, kFont).width;
-        renderer.drawText(valueText, {b.right() - w, b.y + (b.height - kFont) * 0.5f - 1.0f}, kFont, text.withAlpha(0.95f));
+        const bool well = Skin::dark() && b.height >= 28.0f; // the new look's taller row has room for a reading well
+        if (well) Depth::bed(renderer, {b.right() - kValueW, b.y + (b.height - 24.0f) * 0.5f, kValueW, 24.0f}, 7.0f);
+        renderer.drawText(valueText, {b.right() - (well ? (kValueW + w) * 0.5f : w), renderer.labelTop(b.y + b.height * 0.5f, kFont, b.y + (b.height - kFont) * 0.5f - 1.0f)}, kFont, text.withAlpha(0.95f));
     }
 
     // Design Spec, Slider (locked): a sunk slot with the travel in primary (from the centre when bipolar). A row

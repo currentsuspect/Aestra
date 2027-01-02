@@ -1946,6 +1946,10 @@ add_executable(AboutPanelLayoutTest App/AboutPanelLayoutTest.cpp)
 target_include_directories(AboutPanelLayoutTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
 set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
+add_executable(AboutMarkRestTest App/AboutMarkRestTest.cpp)
+target_include_directories(AboutMarkRestTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME AboutMarkRestTest COMMAND AboutMarkRestTest)
+set_tests_properties(AboutMarkRestTest PROPERTIES LABELS "ui;regression;contract:application" TIMEOUT 30)
 
 # The project loading animation's timing and geometry (header-only model, no window): runs in the headless lane.
 add_executable(OldTextTest AestraAudio/OldTextTest.cpp)
@@ -3545,7 +3549,20 @@ target_include_directories(TimelineClipGeometryTest PRIVATE
 add_test(NAME TimelineClipGeometryTest COMMAND TimelineClipGeometryTest)
 set_tests_properties(TimelineClipGeometryTest PROPERTIES LABELS "ui;timeline;geometry;regression;contract:application")
 
+# A double-click on empty grid: where the new pattern fits, its sound, undo.
+add_executable(NewPatternClipTest Commands/NewPatternClipTest.cpp)
+target_link_libraries(NewPatternClipTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(NewPatternClipTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME NewPatternClipTest COMMAND NewPatternClipTest)
+set_tests_properties(NewPatternClipTest PROPERTIES LABELS "unit;pattern;undo;contract:core")
+
 # The chain (shared pattern) and the number (clips on top of each other) on a clip's name strip.
+add_executable(SplitBySoundTest AestraAudio/SplitBySoundTest.cpp)
+target_link_libraries(SplitBySoundTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(SplitBySoundTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Components ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME SplitBySoundTest COMMAND SplitBySoundTest)
+set_tests_properties(SplitBySoundTest PROPERTIES LABELS "audio;timeline;regression;contract:application")
+
 add_executable(ClipStackTest AestraUI/ClipStackTest.cpp)
 target_link_libraries(ClipStackTest PRIVATE AestraAudioCore AestraCore)
 target_include_directories(ClipStackTest PRIVATE
@@ -3554,6 +3571,16 @@ target_include_directories(ClipStackTest PRIVATE
 )
 add_test(NAME ClipStackTest COMMAND ClipStackTest)
 set_tests_properties(ClipStackTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
+
+# The Patterns list: ideas, versions, copies and the pieces cutting leaves (PatternIdeas.h).
+add_executable(PatternIdeasTest AestraUI/PatternIdeasTest.cpp)
+target_link_libraries(PatternIdeasTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(PatternIdeasTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+)
+add_test(NAME PatternIdeasTest COMMAND PatternIdeasTest)
+set_tests_properties(PatternIdeasTest PROPERTIES LABELS "ui;patterns;regression;contract:application")
 
 # FD-50 board 8: the track header's second line (what plays the track, where it goes).
 add_executable(TrackHeaderTextTest AestraUI/TrackHeaderTextTest.cpp)
@@ -4099,8 +4126,10 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScroll.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(PanelResizeLayoutTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(PanelResizeLayoutTest PRIVATE
@@ -4167,8 +4196,10 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScroll.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ClipEditorPanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ClipEditorPanelTest PRIVATE
@@ -4219,8 +4250,10 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScroll.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalDropOrderTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalDropOrderTest PRIVATE
@@ -4257,8 +4290,10 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScroll.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalKitOfferRefreshTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalKitOfferRefreshTest PRIVATE
@@ -4296,8 +4331,10 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScroll.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalSelectionClearTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalSelectionClearTest PRIVATE
@@ -5722,6 +5759,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5787,6 +5825,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5857,6 +5896,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5915,6 +5955,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5984,6 +6025,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6055,6 +6097,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6125,6 +6168,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6195,6 +6239,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6267,6 +6312,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6338,6 +6384,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6407,6 +6454,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6477,6 +6525,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6539,6 +6588,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentSplit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp

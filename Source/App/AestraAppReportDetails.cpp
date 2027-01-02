@@ -2,7 +2,9 @@
 // The app's side of ReportDetails.h: fills it in, logs it once the sound is up, and copies it from the Help menu.
 #include "AestraApp.h"
 
+#include "OpenInBrowser.h"
 #include "ReportDetails.h"
+#include "../Settings/AboutPanel.h"
 #include "../Core/AestraAudioController.h"
 #include "../Core/AestraContent.h"
 #include "../Core/AestraWindowManager.h"
@@ -17,7 +19,7 @@
 
 using namespace Aestra;
 
-std::string AestraApp::reportDetails() const {
+ReportDetails AestraApp::collectReportDetails() const {
     ReportDetails d;
     d.version = AESTRA_UPDATE_VERSION_STRING;
     if (const auto* utils = Platform::getUtils()) {
@@ -47,7 +49,31 @@ std::string AestraApp::reportDetails() const {
             d.inputs += device.maxInputChannels > 0 ? 1 : 0;
         }
     }
-    return toText(d);
+    return d;
+}
+
+std::string AestraApp::reportDetails() const { return toText(collectReportDetails()); }
+
+void AestraApp::openAboutPanel() {
+    if (!m_windowManager) return;
+    if (!m_aboutPanel) {
+        m_aboutPanel = std::make_shared<AboutPanel>();
+        m_aboutPanel->onOpen = openInBrowser;
+        m_aboutPanel->onCopyDetails = [this] { copyReportDetails(); };
+        m_windowManager->setAboutPanel(m_aboutPanel);
+    }
+    const ReportDetails d = collectReportDetails();
+    std::string sound = d.soundStarting ? "Starting" : d.sound.empty() ? "None" : d.sound;
+    // "RtAudio (PulseAudio)" names our library first; here only the system's own name fits, and it is the one people know.
+    constexpr const char* kLibrary = "RtAudio (";
+    if (sound.rfind(kLibrary, 0) == 0 && sound.back() == ')') sound = sound.substr(9, sound.size() - 10);
+    if (!d.soundStarting && !d.sound.empty() && d.sampleRate > 0) {
+        std::ostringstream rate;
+        rate << d.sampleRate / 1000.0; // 44.1, 48
+        sound += ", " + rate.str() + " kHz";
+    }
+    m_aboutPanel->facts = {d.version, d.system, sound};
+    m_aboutPanel->show();
 }
 
 void AestraApp::logComputer() const {

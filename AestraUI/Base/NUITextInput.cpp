@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUITextInput.h"
+#include "../Graphics/NUIDepth.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
 #include "../../AestraPlat/include/AestraPlatform.h"
@@ -655,6 +656,7 @@ void NUITextInput::drawBackground(NUIRenderer& renderer)
     NUIRect bounds = getBounds();
     
     // Draw background
+    if (Skin::dark()) return backgroundColor_.a > 0.01f ? Depth::bed(renderer, bounds, std::min(7.0f, bounds.height * 0.5f)) : void(); // else its panel drew the well
     renderer.fillRoundedRect(bounds, borderRadius_, backgroundColor_);
     
     // Draw border
@@ -1488,7 +1490,8 @@ void NUITextInput::drawEnhancedBackground(NUIRenderer& renderer)
     auto& theme = NUIThemeManager::getInstance();
     const auto& props = theme.getCurrentTheme();
     const float radius = pillShape_ ? buttonRadius(bounds.height) : borderRadius_;
-    renderer.fillRoundedRect(bounds, radius, isEnabled() ? backgroundColor_ : backgroundColor_.withAlpha(0.55f));
+    if (Skin::dark() && isEnabled() && backgroundColor_.a > 0.5f) Depth::bed(renderer, bounds, radius);
+    else renderer.fillRoundedRect(bounds, radius, isEnabled() ? backgroundColor_ : backgroundColor_.withAlpha(0.55f));
     renderer.drawInnerShadow(bounds, radius, 2.0f, 2.0f, props.neuLo);
     renderer.drawInnerShadow(bounds, radius, -1.0f, 1.5f, props.neuHi);
 
