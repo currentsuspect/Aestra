@@ -687,9 +687,10 @@ static void test_a_note_drag_near_an_edge_never_jumps_the_view() {
     view.onResize(900, 600);
     view.setBeatsPerBar(4);
     view.setTotalDurationBeats(8.0); // two bars: shorter than what is on screen
-    MidiNote first;
+    MidiNote first{};
     first.pitch = 60;
     first.durationBeats = 1.0;
+    first.velocity = 0.8f;
     view.setNotes({first});
     view.setViewWindow(8.0, 16.0);
     const double before = view.getViewStartBeat();
@@ -724,8 +725,9 @@ static void test_a_shorter_pattern_leaves_the_view_where_it_is() {
     view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
     view.onResize(900, 600);
     view.setBeatsPerBar(4);
-    MidiNote near, far;
+    MidiNote near{}, far{};
     near.pitch = far.pitch = 60;
+    near.velocity = far.velocity = 0.8f;
     near.durationBeats = far.durationBeats = 1.0;
     far.startBeat = 84.0;
     view.setTotalDurationBeats(88.0);

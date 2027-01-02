@@ -88,15 +88,41 @@ public:
         return m_trackManager.isPatternMode() || (m_context == PlaybackContext::Arsenal && !m_arsenalDeferredArm);
     }
 
+    /// The transport holds the song's place, not a pattern's or Audition's.
+    bool onSongClock() const {
+        return !m_trackManager.isPatternMode() &&
+               (m_context == PlaybackContext::Timeline || (m_context == PlaybackContext::Arsenal && m_arsenalDeferredArm));
+    }
+    /// The song's playhead, whatever the transport plays now: what a save writes and the timeline comes back to.
+    double songPosition() const { return onSongClock() ? m_trackManager.getPosition() : m_songPosition; }
+    double rememberedSongPosition() const { return m_songPosition; }
+    /// Before leaving the song's clock. Already off it (the routing map closing over the Arsenal), nothing changes.
+    void rememberSongPosition() { m_songPosition = songPosition(); }
+    void setSongPosition(double seconds) { m_songPosition = std::max(0.0, seconds); }
+
     /// Where the producer put the playhead in the Arsenal, in pattern beats. Stop goes back there. Only a hand sets it:
     /// a switch of patterns while playing also moves the play start, and Stop used to come back to that spot.
-    void setArsenalCue(double patternBeat) { m_arsenalCueBeat = std::max(0.0, patternBeat); }
+    /// A scrub anywhere else, in a clip preview or Audition, leaves it.
+    void setArsenalCue(double patternBeat) {
+        if (m_context == PlaybackContext::Arsenal) m_arsenalCueBeat = std::max(0.0, patternBeat);
+    }
+    /// The same from a beat of the running loop, as the Arsenal's header counts: past a loop zone's end it comes round.
+    void setArsenalCueInLoop(double loopBeat) {
+        const auto zone = m_trackManager.activeArsenalLoopZone(m_arsenalPattern);
+        const double length = zone ? zone->endBeat - zone->startBeat : 0.0;
+        setArsenalCue(length > 0.0 ? zone->startBeat + std::fmod(std::max(0.0, loopBeat), length) : loopBeat);
+    }
     void clearArsenalCue() { m_arsenalCueBeat = 0.0; }
     /// The cue as a transport position: from the loop zone's start when there is one, the top when it is outside the loop.
-    double arsenalCueSeconds() const {
+    double arsenalCueSeconds() const { return arsenalCueSecondsIn(m_engineLength); }
+    /// Where a Stop in the Arsenal goes. Under a playing song the engine still has the song's length, not the pattern's.
+    double arsenalStopSeconds(double patternLengthBeats) const {
+        return arsenalCueSecondsIn(m_arsenalDeferredArm ? m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats) : m_engineLength);
+    }
+    double arsenalCueSecondsIn(double loopBeats) const {
         const auto zone = m_trackManager.activeArsenalLoopZone(m_arsenalPattern);
         const double beat = m_arsenalCueBeat - (zone ? zone->startBeat : 0.0);
-        const double length = zone ? zone->endBeat - zone->startBeat : m_engineLength;
+        const double length = zone ? zone->endBeat - zone->startBeat : loopBeats;
         if (beat <= 0.0 || beat >= length) return 0.0;
         return beat * 60.0 / std::max(1.0, m_trackManager.getTimelineClock().getCurrentTempo());
     }
@@ -511,6 +537,7 @@ private:
     // else playing). Loop-zone lookups use it, so a zone drawn on one pattern never shapes another.
     PatternID m_arsenalPattern{};
     PlaybackContext m_context = PlaybackContext::Timeline;
+    double m_songPosition = 0.0; ///< seconds, while the transport holds something else's
     double m_arsenalCueBeat = 0.0;
     // Entering Arsenal did not re-arm pattern playback because timeline audio is already playing.
     bool m_arsenalDeferredArm = false;

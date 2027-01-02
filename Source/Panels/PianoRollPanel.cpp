@@ -466,7 +466,6 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
             m_openedFromArrangementBeat.reset();   // re-set by the opener right after this load
         }
         m_currentPatternId = patternId;
-        if (switchedPattern) m_pianoRoll->forgetScrollRoom();
 
         // Load scale context if present
         if (pattern->scaleOverride.has_value()) {
@@ -528,6 +527,7 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         // rang on past the loop end) and, mid-play, made the scheduler replan: the "refresh" heard on open.
         // A real note edit still grows the pattern to fit (savePattern).
         m_patternDurationBeats = std::max(static_cast<double>(beatsPerBar()), pattern->lengthBeats);
+        if (switchedPattern) m_pianoRoll->forgetScrollRoom(); // after setNotes, which still measures the old length
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
         m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
         m_pianoRoll->setPatternName(sourceLabel);

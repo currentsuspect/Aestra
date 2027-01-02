@@ -1424,8 +1424,7 @@ void AestraContent::setupArsenalPanels() {
         m_trackManager->setUserScrubbing(active);
         const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
         const double positionSeconds = std::max(0.0, beat * (60.0 / bpm));
-        const auto zone = m_trackManager->activeArsenalLoopZone(m_sequencerPanel->getActivePatternID());
-        if (m_playbackContext) m_playbackContext->setArsenalCue(beat + (zone ? zone->startBeat : 0.0)); // Stop comes back here
+        if (m_playbackContext) m_playbackContext->setArsenalCueInLoop(beat); // Stop comes back here
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
         if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
@@ -2590,11 +2589,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // Use actual pattern length from the active pattern
             double lengthBeats = getActivePatternLengthBeats();
 
-            // Save current timeline position before switching context. From Audition it is saved already, and the
-            // transport may still hold the Arsenal's.
-            if (m_trackManager && previousFocus != ViewFocus::Audition) {
-                m_savedTimelinePosition = m_trackManager->getPosition();
-            }
+            m_playbackContext->rememberSongPosition(); // before switching context
 
             // Engine arms the pattern loop; UI hides the timeline playhead.
             m_playbackContext->enterArsenal(lengthBeats);
@@ -2644,8 +2639,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
 
             // Restore playback position unless timeline-only audio has played through.
             if (m_trackManager && !(arsenalArmDeferred && !patternStillArmed && m_trackManager->isPlaying())) {
-                m_trackManager->setPosition(m_savedTimelinePosition);
-                m_trackManager->setPlayStartPosition(m_savedTimelinePosition);
+                m_trackManager->setPosition(m_playbackContext->rememberedSongPosition());
+                m_trackManager->setPlayStartPosition(m_playbackContext->rememberedSongPosition());
             }
 
             if (m_trackManagerUI) {
@@ -2683,6 +2678,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         // === ENTERING AUDITION ===
         else if (focus == ViewFocus::Audition) {
             stopPatternClipPreview(false);
+            const bool fromSong = m_playbackContext->onSongClock(); // asked before the teardown forgets it
             // Stop main DAW playback - Audition has its own engine
             if (!m_playbackContext->teardownPatternPlayback() && m_trackManager && m_trackManager->isPlaying()) {
                 m_trackManager->stop();
@@ -2694,9 +2690,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             claimAuditionPreview();
 
             // Save timeline position for when we return
-            if (m_trackManager && previousFocus == ViewFocus::Timeline) {
-                m_savedTimelinePosition = m_trackManager->getPosition();
-            }
+            if (m_trackManager && fromSong) m_playbackContext->setSongPosition(m_trackManager->getPosition());
 
             if (m_trackManagerUI) {
                 m_trackManagerUI->setFollowSuspended(true); // Freeze timeline
@@ -3188,10 +3182,8 @@ void AestraContent::startPatternClipPreview(PatternID patternId) {
         stopPatternClipPreview(false);
     }
 
-    if (m_trackManager->isPlaying() && !m_trackManager->isPatternMode()) {
-        m_savedTimelinePosition = m_trackManager->getPosition();
-        m_trackManager->stop();
-    }
+    m_playbackContext->rememberSongPosition();
+    if (m_trackManager->isPlaying() && !m_trackManager->isPatternMode()) m_trackManager->stop();
 
     m_patternClipPreviewActive = true;
     m_previewPatternId = patternId;
@@ -3217,7 +3209,7 @@ void AestraContent::stopPatternClipPreview(bool restoreTimelineUi) {
     // Ending into Arsenal keeps the pattern playing: Arsenal owns it from here.
     if (m_viewFocus != ViewFocus::Arsenal) {
         if (m_playbackContext->endClipPreview(restoreTimelineUi) && m_trackManager) {
-            m_trackManager->setPosition(m_savedTimelinePosition);
+            m_trackManager->setPosition(m_playbackContext->rememberedSongPosition());
         }
         if (restoreTimelineUi && m_trackManagerUI) {
             m_trackManagerUI->setFollowSuspended(false);
@@ -3464,7 +3456,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
             // BEFORE the stop command goes out: stop() pushes it into the command, and the audio thread's drain is
             // authoritative — a UI-side rewind after it races it.
             if (hardStop) m_playbackContext->clearArsenalCue();
-            m_trackManager->setPlayStartPosition(m_playbackContext->arsenalCueSeconds());
+            m_trackManager->setPlayStartPosition(m_playbackContext->arsenalStopSeconds(getActivePatternLengthBeats()));
             m_trackManager->stopArsenalPlayback(true);
         }
         if (m_playbackContext && m_playbackContext->arsenalArmDeferred()) m_playbackContext->onArsenalStop(getActivePatternLengthBeats());
@@ -3675,8 +3667,8 @@ void AestraContent::setAudioEngine(Aestra::Audio::AudioEngine* engine) {
         m_playbackContext->initializeTimeline();
         if (m_trackManager) {
             m_trackManager->setStopPreviewCallback([this]() { stopSoundPreview(); });
-            m_trackManager->setPosition(m_savedTimelinePosition);
-            m_trackManager->setPlayStartPosition(m_savedTimelinePosition);
+            m_trackManager->setPosition(m_playbackContext->rememberedSongPosition());
+            m_trackManager->setPlayStartPosition(m_playbackContext->rememberedSongPosition());
         }
     }
     setViewFocus(ViewFocus::Timeline);

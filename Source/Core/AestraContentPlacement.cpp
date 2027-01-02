@@ -125,11 +125,15 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
               std::to_string(bar) + " on " + trackName);
 }
 
+double AestraContent::songPosition() const {
+    return m_playbackContext ? m_playbackContext->songPosition() : m_trackManager ? m_trackManager->getPosition() : 0.0;
+}
+
 // Another project is open, its own playhead already set. What was remembered belongs to the one before.
 void AestraContent::adoptProjectPosition() {
     if (!m_trackManager) return;
-    m_savedTimelinePosition = m_trackManager->getPosition();
     if (!m_playbackContext) return;
+    m_playbackContext->setSongPosition(m_trackManager->getPosition());
     m_playbackContext->clearArsenalCue();
     if (m_playbackContext->onPatternClock() && !m_trackManager->isPlaying()) m_playbackContext->parkAtArsenalCue();
 }
