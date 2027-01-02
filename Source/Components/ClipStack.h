@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <map>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -31,8 +30,9 @@ struct LinkedClips {
     bool changesWithPicked(const ClipInstance& clip) const { return linked(clip) && picked.count(clip.patternId.value) != 0; }
 };
 
-/// Where a clip carries a number, and the clips it counts (bottom first, top last).
+/// A number, the clip it is drawn on, and the clips it counts (bottom first, top last).
 struct StackMark {
+    ClipInstanceID carrier;
     double endBeat = 0.0; ///< the number's right edge
     bool partial = false; ///< the overlap starts at endBeat, rather than the clips covering each other from the start
     std::vector<ClipInstanceID> clips;
@@ -47,7 +47,9 @@ inline bool startTogether(const ClipInstance& a, const ClipInstance& b) { return
 
 /// Both sound at once, and not because of a crossfade, which shows its own X.
 inline bool stacked(const ClipInstance& a, const ClipInstance& b) {
-    if (a.id == b.id || a.edits.crossfadeFrom == b.id || b.edits.crossfadeFrom == a.id) return false;
+    if (a.id == b.id) return false;
+    if (a.edits.crossfadeFrom == b.id && crossfadeOverlapBeats(b, a) > 0.0) return false;
+    if (b.edits.crossfadeFrom == a.id && crossfadeOverlapBeats(a, b) > 0.0) return false;
     return std::min(a.endBeat(), b.endBeat()) - std::max(a.startBeat, b.startBeat) > kNearBeats;
 }
 
@@ -74,51 +76,87 @@ std::vector<const ClipInstance*> drawOrder(const std::vector<ClipInstance>& clip
     return out;
 }
 
-/// The numbers a lane shows, from its clips in drawOrder. @p roomBeats is how much of a clip must show before the
-/// overlap for the number to fit there; with less, the clip on top carries it.
-inline std::map<ClipInstanceID, StackMark> marks(const std::vector<const ClipInstance*>& order, double roomBeats) {
-    std::map<ClipInstanceID, StackMark> out;
-    const auto soundingAt = [&](const ClipInstance& self, double beat) {
-        std::vector<ClipInstanceID> ids;
-        for (const ClipInstance* clip : order)
-            if ((clip->id == self.id || stacked(*clip, self)) && clip->startBeat <= beat + kNearBeats && clip->endBeat() > beat + kNearBeats)
-                ids.push_back(clip->id);
-        return ids;
+/// The numbers a lane shows, from its clips in drawOrder: one for each place where clips begin to lie on others. The
+/// clip underneath carries it, right before the overlap, when at least @p roomBeats of it show there; else the clip on
+/// top does, at its own right end. A number is never put where another clip covers it.
+inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& order, double roomBeats) {
+    std::vector<StackMark> out;
+    const auto taken = [&](const ClipInstance& clip, double end) {
+        return std::any_of(out.begin(), out.end(), [&](const StackMark& m) { return m.carrier == clip.id && std::abs(m.endBeat - end) < kNearBeats; });
     };
     for (size_t i = 0; i < order.size(); ++i) {
-        const ClipInstance& clip = *order[i];
-        const ClipInstance* next = nullptr; // the first clip that covers this one's right part
-        bool hidden = false;
-        bool under = false;
-        for (size_t j = 0; j < order.size() && !hidden; ++j) {
+        const ClipInstance& top = *order[i];
+        std::vector<size_t> group;
+        bool hidden = false; // one that starts with it lies on it and speaks for both
+        for (size_t j = 0; j < order.size(); ++j) {
             const ClipInstance& other = *order[j];
-            if (!stacked(clip, other)) continue;
-            if (j > i && startTogether(clip, other)) hidden = true; // the one on top speaks for both
-            if (j > i && !next) next = &other;
-            if (j < i) under = under || startTogether(clip, other) || clip.startBeat - other.startBeat < roomBeats;
+            if (j != i && !stacked(top, other)) continue;
+            hidden = hidden || (j > i && startTogether(top, other));
+            if (other.startBeat <= top.startBeat + kNearBeats && other.endBeat() > top.startBeat + kNearBeats) group.push_back(j);
         }
-        if (hidden) continue;
-        const bool fitsBeforeNext = next && next->startBeat - clip.startBeat >= roomBeats;
-        if (under) {
-            StackMark mark{fitsBeforeNext ? next->startBeat : clip.endBeat(), false, soundingAt(clip, clip.startBeat)};
-            if (mark.clips.size() > 1) out[clip.id] = std::move(mark);
-        } else if (fitsBeforeNext) {
-            out[clip.id] = StackMark{next->startBeat, true, soundingAt(clip, next->startBeat)};
+        if (hidden || group.size() < 2) continue;
+        StackMark mark;
+        for (const size_t j : group) mark.clips.push_back(order[j]->id);
+        // Going down from the top, `cover` is where the clips above the one at hand stop hiding it. One pass over the lane.
+        double cover = top.startBeat - 1.0e9;
+        size_t g = group.size();
+        for (size_t j = order.size(); j-- > 0 && g > 0;) {
+            const ClipInstance& under = *order[j];
+            if (group[g - 1] == j) {
+                --g;
+                if (j < i && !startTogether(under, top) && top.startBeat - std::max(under.startBeat, cover) >= roomBeats && !taken(under, top.startBeat)) {
+                    mark.carrier = under.id;
+                    mark.endBeat = top.startBeat;
+                    mark.partial = true;
+                    break;
+                }
+            }
+            if (under.startBeat < top.startBeat - kNearBeats) cover = std::max(cover, under.endBeat());
         }
+        if (!mark.carrier.isValid()) {
+            // On top itself: at the right end of the first part of it that shows and has the room. The clips above it come
+            // in the order they start, so `hiddenTo` only ever grows.
+            double hiddenTo = top.startBeat;
+            size_t above = i + 1; // the next one not yet counted in hiddenTo
+            bool alone = true;
+            const auto showsBefore = [&](double end) {
+                for (; above < order.size() && order[above]->startBeat < end - kNearBeats; ++above) hiddenTo = std::max(hiddenTo, order[above]->endBeat());
+                return end - hiddenTo >= roomBeats;
+            };
+            const auto carry = [&](double end) {
+                mark.carrier = top.id;
+                mark.endBeat = end;
+            };
+            for (size_t j = i + 1; j < order.size() && order[j]->startBeat < top.endBeat() && hiddenTo <= top.endBeat(); ++j) {
+                if (order[j]->startBeat <= top.startBeat) continue;
+                alone = false;
+                if (!showsBefore(order[j]->startBeat)) continue;
+                carry(order[j]->startBeat);
+                break;
+            }
+            if (!mark.carrier.isValid() && (alone || showsBefore(top.endBeat()))) carry(top.endBeat());
+        }
+        if (mark.carrier.isValid()) out.push_back(std::move(mark));
     }
     return out;
 }
 
-/// The clip under the top one that plays exactly the same, so taking it away loses nothing but the doubled level.
-inline ClipInstanceID copyUnder(const std::vector<const ClipInstance*>& clips) {
+/// The clip under the top one that plays exactly the same, so taking it away loses nothing but the doubled level. One
+/// that fades into or out of another of the lane's clips is never a copy: that clip would lose its crossfade.
+inline ClipInstanceID copyUnder(const std::vector<const ClipInstance*>& clips, const std::vector<ClipInstance>& laneClips) {
     if (clips.size() < 2 || !clips.back()) return {};
+    constexpr double kSameBeats = 1.0e-6; // heard, not seen: far finer than kNearBeats
+    const auto crossfades = [&](const ClipInstance& clip) {
+        const ResolvedFades fades = resolveClipFades(laneClips, clip);
+        return fades.fadeInIsCrossfade || fades.fadeOutIsCrossfade;
+    };
     const ClipInstance& top = *clips.back();
+    if (crossfades(top)) return {};
     for (size_t i = clips.size() - 1; i-- > 0;) {
         const ClipInstance* clip = clips[i];
-        if (clip && clip->patternId == top.patternId && startTogether(*clip, top) &&
-            std::abs(clip->durationBeats - top.durationBeats) < kNearBeats &&
-            std::abs(clip->sourceOffset - top.sourceOffset) < kNearBeats &&
-            std::abs(clip->sourceOffsetSeconds - top.sourceOffsetSeconds) < 1.0e-4 && clip->edits == top.edits)
+        if (clip && clip->patternId == top.patternId && std::abs(clip->startBeat - top.startBeat) < kSameBeats &&
+            std::abs(clip->durationBeats - top.durationBeats) < kSameBeats && std::abs(clip->sourceOffset - top.sourceOffset) < kSameBeats &&
+            std::abs(clip->sourceOffsetSeconds - top.sourceOffsetSeconds) < kSameBeats && clip->edits == top.edits && !crossfades(*clip))
             return clip->id;
     }
     return {};

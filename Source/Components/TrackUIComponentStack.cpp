@@ -37,12 +37,11 @@ std::vector<std::pair<ClipInstanceID, AestraUI::NUIRect>> TrackUIComponent::clip
     return out;
 }
 
-AestraUI::NUIRect TrackUIComponent::stackNumberRect(const AestraUI::NUIRect& visible, const ClipInstance& clip) const {
-    const auto mark = m_stackMarks.find(clip.id);
+AestraUI::NUIRect TrackUIComponent::stackNumberRect(const AestraUI::NUIRect& visible, const ClipInstance& clip, const StackMark& mark) const {
     const auto full = m_allClipBounds.find(clip.id);
-    if (mark == m_stackMarks.end() || full == m_allClipBounds.end() || !ClipPaint::showsHeaderBand(visible)) return {};
-    const float end = full->second.x + static_cast<float>((mark->second.endBeat - clip.startBeat) * m_pixelsPerBeat);
-    if (mark->second.partial && end > visible.right() + 1.0f) return {}; // the overlap starts off screen
+    if (mark.carrier != clip.id || full == m_allClipBounds.end() || !ClipPaint::showsHeaderBand(visible)) return {};
+    const float end = full->second.x + static_cast<float>((mark.endBeat - clip.startBeat) * m_pixelsPerBeat);
+    if (mark.partial && end > visible.right() + 1.0f) return {}; // the overlap starts off screen
     return ClipPaint::stackNumberSlot(visible, std::min(end, visible.right()));
 }
 
@@ -54,24 +53,43 @@ float TrackUIComponent::clipLabelRight(const ClipInstance& clip, const AestraUI:
     double covered = clip.endBeat();
     for (const auto& other : lane->clips)
         if (other.id != clip.id && other.startBeat > clip.startBeat) covered = std::min(covered, other.startBeat);
-    const float right = full->second.x + static_cast<float>((covered - clip.startBeat) * m_pixelsPerBeat);
-    const AestraUI::NUIRect number = stackNumberRect(visible, clip);
-    return number.width > 0.0f ? std::min(right, number.x) : right;
+    float right = full->second.x + static_cast<float>((covered - clip.startBeat) * m_pixelsPerBeat);
+    for (const auto& mark : m_stackMarks)
+        if (const auto number = stackNumberRect(visible, clip, mark); number.width > 0.0f) right = std::min(right, number.x);
+    return right;
 }
 
 void TrackUIComponent::drawClipMarks(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const ClipInstance& clip) {
     if (!isClipHighlighted(clip.id) && isClipLit(clip)) ClipPaint::paintTwin(renderer, visible, resolveClipDisplayColor(clip));
-    const AestraUI::NUIRect number = stackNumberRect(visible, clip);
-    if (number.width <= 0.0f) return;
-    m_stackNumberRects[clip.id] = number;
-    ClipPaint::paintStackNumber(renderer, number, m_stackMarks[clip.id].clips.size());
+    for (size_t i = 0; i < m_stackMarks.size(); ++i) {
+        const AestraUI::NUIRect number = stackNumberRect(visible, clip, m_stackMarks[i]);
+        if (number.width <= 0.0f) continue;
+        m_stackNumberRects[i] = number;
+        ClipPaint::paintStackNumber(renderer, number, m_stackMarks[i].clips.size());
+    }
 }
 
-ClipInstanceID TrackUIComponent::stackNumberAt(const AestraUI::NUIPoint& point) const {
-    if (m_playlistMode == PlaylistMode::Automation) return {};
-    for (const auto& [id, rect] : m_stackNumberRects)
-        if (rect.contains(point)) return id;
-    return {};
+const StackMark* TrackUIComponent::stackNumberAt(const AestraUI::NUIPoint& point) const {
+    if (m_playlistMode == PlaylistMode::Automation || m_stackNumberRects.empty()) return nullptr;
+    for (const auto& [clipId, bounds] : clipsTopDown()) {
+        if (!bounds.contains(point)) continue;
+        for (const auto& [index, rect] : m_stackNumberRects)
+            if (index < m_stackMarks.size() && m_stackMarks[index].carrier == clipId && rect.contains(point)) return &m_stackMarks[index];
+        return nullptr; // a clip on top covers whatever number lies under it
+    }
+    return nullptr;
+}
+
+ClipInstanceID TrackUIComponent::clipMenuAt(const AestraUI::NUIPoint& point) const {
+    const auto hit = [&](const ClipInstanceID& clipId) {
+        const auto glyph = m_clipMenuGlyphRects.find(clipId);
+        return glyph != m_clipMenuGlyphRects.end() && clipMenuHitRect(glyph->second).contains(point);
+    };
+    for (const auto& [clipId, bounds] : clipsTopDown())
+        if (bounds.contains(point)) return hit(clipId) ? clipId : ClipInstanceID{}; // the clip that shows there, no other
+    for (const auto& [clipId, glyph] : m_clipMenuGlyphRects)
+        if (hit(clipId)) return clipId;
+    return ClipInstanceID{};
 }
 
 std::string TrackUIComponent::clipDisplayName(const ClipInstance& clip) const {
@@ -80,17 +98,16 @@ std::string TrackUIComponent::clipDisplayName(const ClipInstance& clip) const {
     return clip.name.empty() ? "Clip" : clip.name;
 }
 
-std::vector<const ClipInstance*> TrackUIComponent::stackedClips(const ClipInstanceID& marked) const {
+std::vector<const ClipInstance*> TrackUIComponent::stackedClips(const StackMark& mark) const {
     std::vector<const ClipInstance*> out;
-    const auto mark = m_stackMarks.find(marked);
-    if (!m_trackManager || mark == m_stackMarks.end()) return out;
-    for (const auto& id : mark->second.clips)
+    if (!m_trackManager) return out;
+    for (const auto& id : mark.clips)
         if (const auto* clip = m_trackManager->getPlaylistModel().getClip(id)) out.push_back(clip);
     return out;
 }
 
-std::string TrackUIComponent::stackHint(const ClipInstanceID& marked, bool names) const {
-    const auto clips = stackedClips(marked);
+std::string TrackUIComponent::stackHint(const StackMark& mark, bool names) const {
+    const auto clips = stackedClips(mark);
     if (clips.size() < 2) return {};
     std::string text = std::to_string(clips.size()) + " clips here";
     size_t playing = 0;
@@ -103,8 +120,9 @@ std::string TrackUIComponent::stackHint(const ClipInstanceID& marked, bool names
 }
 
 bool TrackUIComponent::pressStackNumber(const AestraUI::NUIPoint& point) {
-    const ClipInstanceID marked = stackNumberAt(point);
-    const auto clips = stackedClips(marked);
+    const StackMark* mark = stackNumberAt(point);
+    if (!mark) return false;
+    const auto clips = stackedClips(*mark);
     if (clips.size() < 2) return false;
 
     detachContextMenu(m_clipRoutingMenu);
@@ -120,21 +138,21 @@ bool TrackUIComponent::pressStackNumber(const AestraUI::NUIPoint& point) {
         m_clipRoutingMenu->addItem(item);
     };
 
-    add(stackHint(marked, false), "", nullptr);
+    add(stackHint(*mark, false), "", nullptr);
     const ClipInstance& top = *clips.back();
-    const ClipInstanceID copy = ClipStack::copyUnder(clips);
+    const auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
+    const ClipInstanceID copy = lane ? ClipStack::copyUnder(clips, lane->clips) : ClipInstanceID{};
+    auto* timeline = dynamic_cast<TrackManagerUI*>(getParent());
     for (size_t i = clips.size(); i-- > 0;) {
         const ClipInstanceID id = clips[i]->id;
         std::string note = i + 1 == clips.size() ? "on top" : (id == copy ? "under it, the same" : "under it");
         if (clips[i]->edits.muted) note += ", muted";
-        add(clipDisplayName(*clips[i]), note, [this, id]() {
-            if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, id);
+        add(clipDisplayName(*clips[i]), note, [timeline, id]() {
+            if (timeline) timeline->pickClip(id); // a choice, not a press: it does not wait for a drag of the whole selection
         });
     }
     m_clipRoutingMenu->addSeparator();
-    const auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
     const Track* track = lane && lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    auto* timeline = dynamic_cast<TrackManagerUI*>(getParent());
     if (track && !track->compLaneId.isValid() && timeline) // a comp plays its picked takes: a new lane would be silent
         add("Move to a new lane", "", [manager = m_trackManager, timeline, id = top.id, name = clipDisplayName(top)]() {
             const PlaylistLaneID laneId = moveClipToNewLane(*manager, id, name);

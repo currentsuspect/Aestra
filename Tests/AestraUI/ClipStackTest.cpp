@@ -35,25 +35,45 @@ void numbers() {
 
     const std::vector<ClipInstance> two{clip(0, 4), clip(0, 4)};
     auto marks = ClipStack::marks(order(two), 0.5);
-    check(marks.size() == 1 && marks.count(two[1].id) == 1, "of two clips on top of each other only the top one carries it");
-    check(marks[two[1].id].clips.size() == 2 && !marks[two[1].id].partial && marks[two[1].id].endBeat == 4.0, "it says 2, at the clip's end");
+    check(marks.size() == 1 && marks[0].carrier == two[1].id, "of two clips on top of each other only the top one carries it");
+    check(marks[0].clips.size() == 2 && !marks[0].partial && marks[0].endBeat == 4.0, "it says 2, at the clip's end");
 
     const std::vector<ClipInstance> three{clip(0, 4), clip(0, 4), clip(0, 4)};
     marks = ClipStack::marks(order(three), 0.5);
-    check(marks.size() == 1 && marks.begin()->second.clips.size() == 3, "three say 3, once");
+    check(marks.size() == 1 && marks[0].clips.size() == 3, "three say 3, once");
 
     // Placed in the wrong order on purpose: the lane keeps clips as they were added.
     const std::vector<ClipInstance> partly{clip(3, 4), clip(0, 4)};
     marks = ClipStack::marks(order(partly), 0.5);
-    check(marks.size() == 1 && marks.count(partly[1].id) == 1, "a part overlap: the earlier clip carries the number");
-    check(marks[partly[1].id].partial && marks[partly[1].id].endBeat == 3.0, "it sits where the overlap starts");
+    check(marks.size() == 1 && marks[0].carrier == partly[1].id, "a part overlap: the earlier clip carries the number");
+    check(marks[0].partial && marks[0].endBeat == 3.0, "it sits where the overlap starts");
 
     marks = ClipStack::marks(order(partly), 3.5);
-    check(marks.size() == 1 && marks.count(partly[0].id) == 1, "with no room before the overlap the clip on top carries it");
+    check(marks.size() == 1 && marks[0].carrier == partly[0].id, "with no room before the overlap the clip on top carries it");
 
     std::vector<ClipInstance> faded{clip(0, 4), clip(3, 4)};
     faded[1].edits.crossfadeFrom = faded[0].id;
     check(ClipStack::marks(order(faded), 0.5).empty(), "a crossfade carries no number");
+    faded[1].startBeat = 0.0;
+    check(ClipStack::marks(order(faded), 0.5).size() == 1, "a crossfade link that no longer fades is an overlap like any other");
+}
+
+void everyOverlap() {
+    const std::vector<ClipInstance> apart{clip(0, 16), clip(2, 2), clip(8, 2)};
+    auto marks = ClipStack::marks(order(apart), 0.5);
+    check(marks.size() == 2 && marks[0].carrier == apart[0].id && marks[1].carrier == apart[0].id, "a long clip carries a number for each clip on it");
+    check(marks.size() == 2 && marks[0].endBeat == 2.0 && marks[1].endBeat == 8.0, "each sits before its own overlap");
+    check(marks.size() == 2 && marks[1].clips == std::vector<ClipInstanceID>({apart[0].id, apart[2].id}), "and counts only the clips there");
+
+    const std::vector<ClipInstance> close{clip(0, 16), clip(2, 6), clip(8, 2)};
+    marks = ClipStack::marks(order(close), 0.5);
+    check(marks.size() == 2 && marks[1].carrier == close[2].id && !marks[1].partial, "where the long clip is covered up to the overlap, the one on top carries it");
+
+    // The one on top of a pair already has its number where the third clip starts, so the third carries its own.
+    const std::vector<ClipInstance> pair{clip(0, 16), clip(0, 8), clip(4, 2)};
+    marks = ClipStack::marks(order(pair), 0.5);
+    check(marks.size() == 2 && marks[0].clips.size() == 2 && marks[1].clips.size() == 3, "a pair with a third on it says 2, then 3");
+    check(marks.size() == 2 && !(marks[0].carrier == marks[1].carrier && marks[0].endBeat == marks[1].endBeat), "never two numbers in one place");
 }
 
 void onTop() {
@@ -66,14 +86,24 @@ void onTop() {
     check(order(partly, partly[1].id).back()->id == partly[0].id, "picking never hides the start of a later clip");
 }
 
+ClipInstanceID copyIn(const std::vector<ClipInstance>& clips) { return ClipStack::copyUnder(order(clips), clips); }
+
 void copies() {
     std::vector<ClipInstance> two{clip(0, 4), clip(0, 4)};
-    check(ClipStack::copyUnder(order(two)) == two[0].id, "the same clip twice: the one under is the copy");
+    check(copyIn(two) == two[0].id, "the same clip twice: the one under is the copy");
     two[0].edits.gainLinear = 0.5f;
-    check(!ClipStack::copyUnder(order(two)).isValid(), "another level is not a copy");
+    check(!copyIn(two).isValid(), "another level is not a copy");
     two[0].edits.gainLinear = 1.0f;
     two[0].patternId = PatternID(2);
-    check(!ClipStack::copyUnder(order(two)).isValid(), "another pattern is not a copy");
+    check(!copyIn(two).isValid(), "another pattern is not a copy");
+    two[0].patternId = two[1].patternId;
+    two[0].startBeat = 0.009;
+    check(!copyIn(two).isValid(), "a hair later looks the same but is heard: not a copy");
+    two[0].startBeat = 0.0;
+    std::vector<ClipInstance> lane = two;
+    lane.push_back(clip(3, 4, 3));
+    lane[2].edits.crossfadeFrom = lane[0].id;
+    check(!ClipStack::copyUnder({&lane[0], &lane[1]}, lane).isValid(), "one that crossfades into another clip is not a copy");
 }
 
 void chains() {
@@ -89,6 +119,7 @@ void chains() {
 
 int main() {
     numbers();
+    everyOverlap();
     onTop();
     copies();
     chains();
