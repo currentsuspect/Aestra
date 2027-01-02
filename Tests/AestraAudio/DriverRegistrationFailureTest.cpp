@@ -372,12 +372,17 @@ int main() {
         config = silentConfig(*manager);
         config.numInputChannels = 2;
         check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() && asio->inputs == 2, "premise: ASIO plays and records");
+        std::cout << "PROBE after open: active " << static_cast<int>(manager->getActiveDriverType()) << " input name '" << manager->getActiveInputName()
+                  << "' in " << manager->getCurrentConfig().inputDeviceId << "x" << manager->getCurrentConfig().numInputChannels << std::endl;
         manager->stopHealthMonitor(); // the test does the looking
+        std::cout << "PROBE after stop: active " << static_cast<int>(manager->getActiveDriverType()) << " input name '" << manager->getActiveInputName() << "'" << std::endl;
         manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
         check(manager->switchToSafetyDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY, "premise: it is lost");
         asio->present = false;
         manager->tryRestorePreferredDriver(); // seen once
+        std::cout << "PROBE before restore: input name '" << manager->getActiveInputName() << "' in " << manager->getCurrentConfig().inputDeviceId << "x" << manager->getCurrentConfig().numInputChannels << std::endl;
         check(manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::RTAUDIO, "back on the other driver");
+        std::cout << "PROBE after restore: input name '" << manager->getActiveInputName() << "' in " << manager->getCurrentConfig().inputDeviceId << "x" << manager->getCurrentConfig().numInputChannels << " asked " << shared->inputs << std::endl;
         check(manager->getCurrentConfig().inputDeviceId == 3 && shared->inputs == 1, "with the input of the same name and its one channel, not the old number");
         check(manager->getActiveInputName() == "Interface", "and it is known by that name");
         manager->closeStream();
