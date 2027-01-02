@@ -223,7 +223,8 @@ void TrackManagerUI::refreshTracks() {
         const PlaylistLaneID primary = track->primaryLaneId();
         orderedLaneIds.push_back(primary);
         if (!isTrackCollapsed(track->trackId)) {
-            const std::vector<PlaylistLaneID> nested = track->compLaneId.isValid() ? track->takeLanesNewestFirst() : track->laneIds;
+            std::vector<PlaylistLaneID> nested = track->compLaneId.isValid() ? track->takeLanesNewestFirst() : track->laneIds;
+            std::stable_partition(nested.begin(), nested.end(), [&](const auto& id) { const auto* l = playlist.getLane(id); return l && l->soundUnit != 0; }); // sounds, then takes
             for (const auto& owned : nested) {
                 if (owned != primary) {
                     orderedLaneIds.push_back(owned);

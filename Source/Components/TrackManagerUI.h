@@ -581,6 +581,8 @@ public:
     void expandTrack(uint64_t trackId) { m_collapsedTrackIds.erase(trackId); }
     /** Expand the lane's owning track, rebuild rows, and scroll it into view. */
     void revealLane(PlaylistLaneID laneId);
+    /** Split by sound and Split one sound out, for a pattern with two sounds or more. */
+    void addSplitBySoundItems(AestraUI::NUIContextMenu& menu, PatternID pattern);
     /// Opens the lane for @p target under its track and brings that row into view.
     void revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target);
     void scrollRowIntoView(size_t row);

@@ -43,6 +43,11 @@ struct PlaylistLane {
     /** @brief Owning Track's stable id (FD-14). 0 = unowned/legacy until the
      *  loader migration assigns ownership. Never derived from lane index. */
     uint64_t trackId{0};
+    /** @brief The sound this lane is for, when a pattern was split by sound (SplitBySound.h). 0: any other lane.
+     *  Its track's M and S cover it; recording and picking takes leave it alone. */
+    uint64_t soundUnit{0};
+    /** @brief The track's lane that plays its picked takes (Track::compLaneId; kept by CompSync.h, not saved). */
+    bool playsComp{false};
 
     /** @brief Lane volume multiplier. */
     float volume{1.0f};
@@ -363,8 +368,26 @@ public:
     /** @brief Return whether any unmuted Playlist lane is currently soloed. */
     bool hasAudibleSoloLane() const {
         std::shared_lock<std::shared_mutex> lock(m_mutex);
-        return std::any_of(m_lanes.begin(), m_lanes.end(),
-                           [](const PlaylistLane& lane) { return lane.solo && !lane.muted; });
+        return anySolo();
+    }
+
+    /** @brief Whether M silences a lane: its own, or for a sound's lane its track's. */
+    bool isLaneMuted(const PlaylistLaneID& id) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        const auto it = m_laneMap.find(id);
+        return it != m_laneMap.end() && mutedOf(m_lanes[it->second]);
+    }
+
+    /** @brief Whether S is on for a lane or, for a sound's lane, its track; for a track's row, for any sound under it. */
+    bool isLaneSoloed(const PlaylistLaneID& id) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        const auto it = m_laneMap.find(id);
+        if (it == m_laneMap.end()) return false;
+        const PlaylistLane& lane = m_lanes[it->second];
+        if (soloOf(lane)) return true;
+        return lane.trackId != 0 && headOf(lane.trackId) == &lane &&
+               std::any_of(m_lanes.begin(), m_lanes.end(),
+                           [&](const PlaylistLane& l) { return l.trackId == lane.trackId && l.soundUnit != 0 && l.solo; });
     }
 
     // === Clip Management ===
@@ -742,14 +765,13 @@ public:
 
         const double samplesPerBeat = (m_projectSampleRate * 60.0) / snapshot->bpm;
 
-        const bool anyLaneSolo = std::any_of(m_lanes.begin(), m_lanes.end(),
-                                             [](const PlaylistLane& lane) { return lane.solo && !lane.muted; });
+        const bool anyLaneSolo = anySolo();
 
         for (const auto& lane : m_lanes) {
             LaneRuntimeInfo laneInfo;
             laneInfo.clips.reserve(lane.clips.size());
 
-            const bool laneAudible = !lane.muted && (!anyLaneSolo || lane.solo);
+            const bool laneAudible = !mutedOf(lane) && (!anyLaneSolo || soloOf(lane));
 
             for (const auto& clip : lane.clips) {
                 ClipRuntimeInfo clipInfo;
@@ -1043,10 +1065,9 @@ public:
     std::vector<MidiClipPlaybackInstance> collectMidiClipInstances(const PatternManager& patterns) const {
         std::shared_lock<std::shared_mutex> lock(m_mutex);
         std::vector<MidiClipPlaybackInstance> instances;
-        const bool anyLaneSolo = std::any_of(m_lanes.begin(), m_lanes.end(),
-                                             [](const PlaylistLane& lane) { return lane.solo && !lane.muted; });
+        const bool anyLaneSolo = anySolo();
         for (const auto& lane : m_lanes) {
-            if (lane.muted || (anyLaneSolo && !lane.solo)) {
+            if (mutedOf(lane) || (anyLaneSolo && !soloOf(lane))) {
                 continue;
             }
             for (const auto& clip : lane.clips) {
@@ -1189,6 +1210,30 @@ private:
     std::vector<PlaylistLane> m_lanes;
     std::unordered_map<PlaylistLaneID, size_t> m_laneMap;
     std::unordered_map<ClipInstanceID, PlaylistLaneID> m_clipLaneMap;
+    // The caller holds the lock. A track's own row: the lane with its picked takes, else its first that is not a sound's.
+    const PlaylistLane* headOf(uint64_t trackId) const {
+        const PlaylistLane* first = nullptr;
+        for (const auto& lane : m_lanes) {
+            if (lane.trackId != trackId || lane.soundUnit != 0) continue;
+            if (lane.playsComp) return &lane;
+            if (!first) first = &lane;
+        }
+        return first;
+    }
+    bool mutedOf(const PlaylistLane& lane) const {
+        if (lane.muted || lane.soundUnit == 0 || lane.trackId == 0) return lane.muted;
+        const PlaylistLane* head = headOf(lane.trackId);
+        return head && head->muted;
+    }
+    bool soloOf(const PlaylistLane& lane) const {
+        if (lane.solo || lane.soundUnit == 0 || lane.trackId == 0) return lane.solo;
+        const PlaylistLane* head = headOf(lane.trackId);
+        return head && head->solo;
+    }
+    bool anySolo() const {
+        return std::any_of(m_lanes.begin(), m_lanes.end(), [this](const PlaylistLane& lane) { return soloOf(lane) && !mutedOf(lane); });
+    }
+
     mutable std::shared_mutex m_mutex;
     ClipChangedCallback m_clipChangedCallback;
     double m_bpm{120.0};

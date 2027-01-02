@@ -954,7 +954,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         pjs.set("length", JSON(p->lengthBeats));
         pjs.set("explicitLength", JSON(p->explicitLengthBeats));
         pjs.set("mixerChannelId", JSON(static_cast<double>(p->getMixerChannelId())));
-        if (p->isMidi() && p->copiedFrom.isValid()) pjs.set("copiedFrom", JSON(static_cast<double>(p->copiedFrom.value)));
+        if (p->isMidi() && p->copiedFrom.isValid()) pjs.set("copiedFrom", JSON(static_cast<double>(p->copiedFrom.value))); if (p->isMidi() && p->splitFrom.isValid()) pjs.set("splitFrom", JSON(static_cast<double>(p->splitFrom.value)));
         if (p->isAudio()) {
             pjs.set("type", JSON("audio"));
             const auto& payload = std::get<AudioSlicePayload>(p->payload);
@@ -1099,7 +1099,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             ljs.set("volume", JSON(lane->volume));
             ljs.set("pan", JSON(lane->pan));
             ljs.set("mute", JSON(lane->muted));
-            ljs.set("solo", JSON(lane->solo));
+            ljs.set("solo", JSON(lane->solo)); if (lane->soundUnit != 0) ljs.set("soundUnit", JSON(static_cast<double>(lane->soundUnit)));
             // FD-14 §contract: lane channel state resolves through explicit
             // ownership — the lane's Track, then the track's channel id.
             // Never by lane position: lane order is creation/append order and
@@ -2059,7 +2059,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     patternMap[oldId] = newId;
                     if (PatternSource* sp = patternManager.getPattern(newId)) {
                         sp->explicitLengthBeats = explicitLength;
-                        sp->copiedFrom = PatternID{static_cast<uint64_t>(finiteNumberOr(pj[i], "copiedFrom", 0.0, 0.0, 9007199254740991.0))};
+                        sp->copiedFrom = PatternID{static_cast<uint64_t>(finiteNumberOr(pj[i], "copiedFrom", 0.0, 0.0, 9007199254740991.0))}; sp->splitFrom = PatternID{static_cast<uint64_t>(finiteNumberOr(pj[i], "splitFrom", 0.0, 0.0, 9007199254740991.0))};
                         sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
                         if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
                             const JSON& unitSwing = pj[i]["unitSwing"];
@@ -2379,7 +2379,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     lane->pan = static_cast<float>(finiteNumberOr(lj[i], "pan", 0.0, -1.0, 1.0));
                     lane->muted = lj[i].has("mute") && lj[i]["mute"].isBool() && lj[i]["mute"].asBool();
                     lane->solo = lj[i].has("solo") && lj[i]["solo"].isBool() && lj[i]["solo"].asBool();
-    
+                    lane->soundUnit = static_cast<uint64_t>(finiteNumberOr(lj[i], "soundUnit", 0.0, 0.0, 9007199254740991.0));
                     if (channel) {
                         channel->setName(lane->name);
                         channel->setColor(lane->colorRGBA);
@@ -2921,7 +2921,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             }
                         }
                     }
-                    compFromJson(tj[t], track, [&](const PlaylistLaneID& id) { return trackManager->getPlaylistModel().getLane(id) != nullptr; });
+                    compFromJson(tj[t], track, [&](const PlaylistLaneID& id) { return trackManager->getPlaylistModel().getLane(id) != nullptr; }); markCompLane(trackManager->getPlaylistModel(), track);
                     records.push_back(std::move(track));
                 }
                 const auto fixed = repairLegacyTrackRecords(records, [&](const PlaylistLaneID& id) {

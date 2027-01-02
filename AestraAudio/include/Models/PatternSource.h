@@ -98,6 +98,8 @@ public:
     /// The pattern this one was copied from (invalid: none, or a song from before this was kept). The Patterns list
     /// keeps a copy with the idea it came from, whatever it is called now. That pattern may be gone.
     PatternID copiedFrom;
+    /// The pattern whose sounds were split into lanes, when this one is a sound of it (SplitBySound.h).
+    PatternID splitFrom;
     double lengthBeats{4.0};
     double explicitLengthBeats{0.0};
     Type type{Type::Empty};

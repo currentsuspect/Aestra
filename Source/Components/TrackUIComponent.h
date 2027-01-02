@@ -696,6 +696,16 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
+    /// The sounds split out of a pattern, drawn as the one clip they were on the track's own row (TrackUIComponentSplit.cpp).
+    struct SplitClip {
+        AestraUI::NUIRect bounds;
+        std::vector<ClipInstanceID> clips;
+    };
+    std::vector<SplitClip> m_splitClips;
+    std::chrono::steady_clock::time_point m_splitClipPressed{};
+    void drawSplitClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float controlAreaWidth);
+    bool pressSplitClip(const AestraUI::NUIMouseEvent& event);
+    void showSplitClipMenu(const AestraUI::NUIPoint& position);
     bool silencedByComp() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
     /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.

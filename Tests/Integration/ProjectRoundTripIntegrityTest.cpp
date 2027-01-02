@@ -386,6 +386,10 @@ void testNoteExpressionRoundTrips() {
     assert(notes[1].chance == 1.0f && notes[1].ratchet == 1); // older notes read as always-play, single hit
     assert(!pattern->copiedFrom.isValid());
     const auto copyId = tm->getPatternManager().clonePattern(pattern->id); // the Patterns list keeps a copy with its idea
+    tm->getPatternManager().getPattern(copyId)->splitFrom = pattern->id; // and a split sound knows its pattern and its lane
+    const auto soundLane = tm->getPlaylistModel().createLane("Kick");
+    tm->createTrack(soundLane, "Drums");
+    tm->getPlaylistModel().getLane(soundLane)->soundUnit = 7;
 
     const std::string saved = serializeProject(*tm, result.tempo, result.playhead);
     auto tm2 = std::make_shared<Aestra::Audio::TrackManager>();
@@ -399,6 +403,8 @@ void testNoteExpressionRoundTrips() {
     assert(n2.size() == 2 && n2[0].ratchet == 3 && std::abs(n2[0].chance - 0.5f) < 1e-6f && std::abs(n2[0].gate - 1.5f) < 1e-6f);
     const auto* copy = tm2->getPatternManager().getPattern(copyId);
     assert(copy && copy->copiedFrom == Aestra::Audio::PatternID{5} && !p2->copiedFrom.isValid());
+    assert(copy->splitFrom == Aestra::Audio::PatternID{5} && !p2->splitFrom.isValid());
+    assert(tm2->getPlaylistModel().getLane(soundLane) && tm2->getPlaylistModel().getLane(soundLane)->soundUnit == 7);
 }
 
 void testArsenalSamplerAudioClipPathRehydratesPluginAfterLoad() {

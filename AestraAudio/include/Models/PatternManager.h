@@ -207,6 +207,7 @@ public:
         PatternID id{nextId++};
         auto pattern = std::make_unique<PatternSource>(source);
         pattern->id = id;
+        pattern->splitFrom = PatternID{};
         pattern->copiedFrom = PatternID{}; // an id of the other project names nothing here
         m_patterns[id.value] = std::move(pattern);
         return id;

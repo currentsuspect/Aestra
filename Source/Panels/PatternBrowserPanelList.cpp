@@ -95,6 +95,8 @@ size_t PatternBrowserPanel::patternSignature() const {
 uint32_t PatternBrowserPanel::laneColor(const PlaylistLaneID& laneId) const {
     const auto* lane = m_trackManager->getPlaylistModel().getLane(laneId);
     if (!lane) return 0;
+    if (const auto* track = lane->soundUnit != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr)
+        if (const auto* head = m_trackManager->getPlaylistModel().getLane(track->primaryLaneId()); head && head->soundUnit == 0) lane = head;
     const uint32_t channelId = m_trackManager->resolveLaneChannelId(lane->id);
     for (size_t i = 0; channelId != 0 && i < m_trackManager->getChannelCount(); ++i)
         if (const auto* channel = m_trackManager->getChannel(i); channel && channel->getChannelId() == channelId)

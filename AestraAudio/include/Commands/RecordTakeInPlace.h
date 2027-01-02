@@ -69,7 +69,7 @@ inline PlaylistLaneID findReusableTakeLane(PlaylistModel& playlist, const Track&
     for (const PlaylistLaneID& laneId : shown) {
         if (!laneId.isValid() || laneId == exclude || laneId == track.compLaneId) continue;
         const PlaylistLane* lane = playlist.getLane(laneId);
-        if (!lane || lane->trackId != track.trackId) continue;
+        if (!lane || lane->trackId != track.trackId || lane->soundUnit != 0) continue; // never in a sound's lane
         if (takeFitsOnLane(*lane, clip)) return laneId;
     }
     return PlaylistLaneID{};
