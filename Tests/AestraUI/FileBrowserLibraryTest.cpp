@@ -911,8 +911,12 @@ void testPatternsTabCoversTheSounds() {
     CHECK(waitForScan(*browser), "initial scan finishes");
     browser->navigateTo((box.home / "Downloads").string());
     CHECK(waitForScan(*browser), "Downloads scan finishes");
+    Aestra::SelectionModel model; // a click on a row takes the one selection; the row a scan picks does not
+    browser->setSelectionModel(&model);
+    const auto took = [&]() { return model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows; };
     Aestra::Testing::NullRenderer renderer;
     const auto clickTopRow = [&]() {
+        model.select(Aestra::SelectionSurface::ArsenalUnits, {7}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
         browser->onRender(renderer);
         const auto list = browser->computeBrowserLayout().list;
         AestraUI::NUIMouseEvent press;
@@ -926,10 +930,10 @@ void testPatternsTabCoversTheSounds() {
     };
     browser->selectNavAction(FileBrowser::BrowserNavAction::Patterns);
     clickTopRow();
-    CHECK(!browser->getSelectedFile(), "a click the pattern list leaves alone picks no file behind it");
+    CHECK(!took(), "a click the pattern list leaves alone picks no file behind it");
     browser->selectNavAction(FileBrowser::BrowserNavAction::CustomPlace);
     clickTopRow();
-    CHECK(browser->getSelectedFile(), "(control) the same click on the sounds picks one");
+    CHECK(took(), "(control) the same click on the sounds picks one");
 
     // A floating panel takes the move that leaves the browser: only notePointer() tells it.
     const auto bounds = browser->getBounds();
