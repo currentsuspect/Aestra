@@ -1,0 +1,37 @@
+name: Try the Windows in-app update
+
+# Throwaway check on a test branch, not for merging: the published beta.2, started the way testers start it, updated
+# from its own Settings page with a real mouse. Publishes nothing.
+on:
+  push:
+    branches: ['test/windows-in-app-update']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with: { submodules: false, persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: Aestra-0.9.0-beta.2-windows-x64, path: old, run-id: 52347786671, github-token: '${{ github.token }}' }
+      - name: Software OpenGL for the whole computer, as a graphics driver is
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695") { Write-Error "mesa.7z does not match"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+          Get-ChildItem mesa\x64 -Filter *.dll | Select-Object Name, Length
+          Copy-Item mesa\x64\*.dll "$env:WINDIR\System32\" -Exclude opengl32.dll,vulkan*
+          Copy-Item mesa\x64\libgallium_wgl.dll "$env:WINDIR\System32\mesadrv.dll"
+          $k = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL"
+          New-Item $k -Force | Out-Null
+          Set-ItemProperty $k DLL mesadrv.dll; Set-ItemProperty $k DriverVersion 1 -Type DWord; Set-ItemProperty $k Flags 1 -Type DWord; Set-ItemProperty $k Version 2 -Type DWord
+      - run: pip install pillow
+      - name: Update from inside Aestra
+        run: python -X utf8 try/try_update.py
