@@ -1,0 +1,48 @@
+name: Check what is live
+
+# Throwaway check on a test branch, not for merging: reads the public downloads and update feeds, changes nothing.
+on:
+  push:
+    branches: ['test/windows-update-with-takes']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { WANT: 0.9.0-beta.2.5 }
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { name: Aestra-0.9.0-beta.2-windows-x64, path: old, run-id: 52347786671, github-token: '${{ github.token }}' }
+      - name: Read the public downloads and feeds, then see what beta.2 is offered
+        shell: python
+        run: |
+          import glob, hashlib, json, os, subprocess, sys, time, urllib.request
+          want = os.environ['WANT']; base = 'https://update.aestra.studio'; bad = []
+          def check(ok, what):
+              print(('PASS ' if ok else 'FAIL ') + what, flush=True)
+              if not ok: bad.append(what)
+          def get(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'curl/8', 'Cache-Control': 'no-cache'}), timeout=120)
+          for p, plat in (('windows', 'windows-x64'), ('linux', 'linux-x64')):
+              r = get(f'{base}/download/{p}'); data = r.read()
+              pointer = json.loads(json.loads(get(f'{base}/stable/{plat}/installer.json').read())['payload'])
+              check(want + '-' in r.url, f'{p} download goes to {r.url}')
+              check(pointer['version'] == want and pointer.get('sha256') == hashlib.sha256(data).hexdigest(), f'{p} installer, {len(data)} bytes, is the one named for {pointer["version"]}')
+              if p == 'windows': open('setup.exe', 'wb').write(data)
+              feed = json.loads(json.loads(get(f'{base}/stable/{plat}/latest.json').read())['payload'])
+              print({k: v for k, v in feed.items() if k != 'signature'})
+              check(feed['version'] == want, f'{p} in-app update offers {feed["version"]}')
+          old = glob.glob('old/**/*setup.exe', recursive=True)[0]
+          app = os.environ['LOCALAPPDATA'] + r'\Programs\Aestra'
+          quiet = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']
+          check(subprocess.run([old] + quiet).returncode == 0, 'beta.2 installed')
+          before = hashlib.sha256(open(app + r'\Aestra.exe', 'rb').read()).hexdigest()
+          os.makedirs(app + r'\Recordings'); open(app + r'\Recordings\take.wav', 'wb').write(b'take' * 999)
+          check(subprocess.run(['setup.exe'] + quiet).returncode == 0, 'the public setup file installs over it')
+          check(hashlib.sha256(open(app + r'\Aestra.exe', 'rb').read()).hexdigest() != before, 'the program is the new one')
+          check(open(app + r'\Recordings\take.wav', 'rb').read() == b'take' * 999, 'and the take in the program folder is still there')
+          print('FAILED:' if bad else 'ALL PASSED', bad); sys.exit(1 if bad else 0)
