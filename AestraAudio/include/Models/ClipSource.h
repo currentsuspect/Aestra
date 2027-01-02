@@ -225,6 +225,21 @@ private:
 };
 
 /**
+ * @brief What a project recorded about the file behind a source, so a file replaced since can be spotted (#264).
+ *
+ * Plain data: Source/Core/SampleFingerprint.h computes and checks it. version 0 means nothing is recorded. A record
+ * from a newer Aestra (a version this build does not know) is kept as its JSON text in @c unknownJson and written
+ * back as it came, so a save here never drops it.
+ */
+struct ClipContentFingerprint {
+    uint32_t version = 0;
+    uint64_t sizeBytes = 0;
+    std::string sha256; ///< lower-case hex
+    std::string unknownJson;
+    bool empty() const { return version == 0 && unknownJson.empty(); }
+};
+
+/**
  * @brief Audio source for clips
  */
 class ClipSource {
@@ -259,6 +274,11 @@ public:
     // Setters
     void setName(const std::string& name) { m_name = name; }
     void setFilePath(const std::string& path) { m_filePath = path; }
+
+    /// The fingerprint a save writes for this source's file: the one the project was saved with, kept through a load
+    /// even when the file no longer matches it, so a changed file is not quietly taken as the new truth (#264).
+    const ClipContentFingerprint& getRecordedFingerprint() const { return m_recordedFingerprint; }
+    void setRecordedFingerprint(ClipContentFingerprint fingerprint) { m_recordedFingerprint = std::move(fingerprint); }
 
     // Defined in ClipSource.cpp (it needs the complete SourceManager type, and
     // SourceManager.h already includes this header): attaching audio that flips
@@ -407,6 +427,7 @@ private:
     ClipSourceID m_id;
     std::string m_name;
     std::string m_filePath;
+    ClipContentFingerprint m_recordedFingerprint;
     std::shared_ptr<AudioBufferData> m_buffer;
     std::shared_ptr<WaveformCache> m_waveformCache;
     uint64_t m_contentRevision{0};

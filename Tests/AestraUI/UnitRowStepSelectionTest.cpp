@@ -488,6 +488,34 @@ void testShiftAndCtrlPickSeveralPads() {
     check(f.stepsForUnit() == std::vector<int>({0, 1, 3, 6}), "picking never places a note");
     click(1, NUIModifiers::None);
     check(picked == std::vector<int>({1}), "a plain click picks one pad alone");
+
+    // Click, pick another pad, click the first again, all within the double-click time.
+    int loads = 0;
+    f.row->setOnLoadUnitSample([&](Aestra::Audio::UnitID) { ++loads; });
+    click(3, NUIModifiers::Shift);
+    click(1, NUIModifiers::None);
+    check(loads == 0 && picked == std::vector<int>({1}), "a pick between two clicks on one pad is not a double-click");
+    click(1, NUIModifiers::None);
+    check(loads == 1, "two quick clicks on one pad still open the sample picker");
+    // The same in a gap between pads, which the row remembers as "no pad".
+    const float gap = (cellCenterX(1) + cellCenterX(2)) * 0.5f;
+    const auto clickGap = [&] {
+        f.row->onMouseEvent(leftPress(gap, 28.0f));
+        f.row->onMouseEvent(leftRelease(gap, 28.0f));
+    };
+    clickGap();
+    click(3, NUIModifiers::Shift);
+    clickGap();
+    check(loads == 1, "a pick between two clicks in a gap is not a double-click");
+    clickGap();
+    check(loads == 2, "two quick clicks in a gap still open the sample picker");
+    // The window pairs presses by place and time alone: a pick and a plain click on one pad reach the row as a double-click.
+    click(3, NUIModifiers::Shift);
+    auto paired = leftPress(cellCenterX(3), 28.0f);
+    paired.doubleClick = true;
+    f.row->onMouseEvent(paired);
+    f.row->onMouseEvent(leftRelease(cellCenterX(3), 28.0f));
+    check(loads == 2 && picked == std::vector<int>({3}), "a pick and then a plain click on that pad picks it alone");
 }
 
 int main() {

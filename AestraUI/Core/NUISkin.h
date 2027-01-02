@@ -5,6 +5,7 @@
 
 namespace AestraUI {
 
+struct NUIColor;
 struct NUIThemeProperties;
 
 /**
@@ -35,6 +36,8 @@ NUISkin fromName(const std::string& name); ///< "flat", "tactile", anything else
 
 /// Lays the new look's greys over a dark Monolith theme. Other colour themes keep theirs; Classic changes nothing.
 void apply(NUIThemeProperties& theme);
+/// Muse's violet dot (FD-68), the one violet of the new look.
+NUIColor museDot();
 /// A label as the skin writes it: capitals in Classic, "Sentence case" in the new look. @p text may be either.
 std::string label(const std::string& text);
 } // namespace Skin

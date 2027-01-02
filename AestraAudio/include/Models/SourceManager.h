@@ -178,7 +178,8 @@ public:
      * Rejects a path another source already holds — merging two sources is a
      * decision, not a side effect of a relink. Buffer attachment stays the
      * caller's job via attachBuffer(), so a failed decode leaves the source
-     * untouched and retryable.
+     * untouched and retryable. The fingerprint recorded for the old file is
+     * dropped, so the next save records the file the user chose (#264).
      * @return True when the source now lives at @p newFilePath.
      */
     bool relinkSource(ClipSourceID id, const std::string& newFilePath) {
@@ -195,6 +196,7 @@ public:
         }
         const std::string oldPath = it->second->getFilePath();
         it->second->setFilePath(newFilePath);
+        it->second->setRecordedFingerprint({});
         if (oldPath != newFilePath) {
             m_pathToId.erase(oldPath);
             m_pathToId[newFilePath] = id;

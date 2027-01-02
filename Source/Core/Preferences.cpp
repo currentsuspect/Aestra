@@ -113,6 +113,7 @@ void Preferences::load() {
     if (!std::filesystem::exists(prefPath)) {
         Log::info("[Preferences] No preferences file found, creating defaults");
         createDefaults();
+        skin = "tactile"; // a new copy starts in Neo-tactile; an updated one has a file, and keeps Classic until it picks (owner, 2 Jan 2027)
         save();
         return;
     }

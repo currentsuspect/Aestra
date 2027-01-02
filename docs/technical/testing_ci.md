@@ -1,125 +1,78 @@
-# Testing & CI Profiles
+# Testing
 
-This repo uses explicit test profiles so CI can stay stable while still allowing deeper runtime coverage locally. The default public CI path is intentionally smaller than a full local `ctest` run.
+How to run Aestra's tests, and which ones run by themselves. [CI workflows](ci_workflows.md) lists what GitHub runs.
 
-## CMake Options
-
-### `AESTRA_ENABLE_RUNTIME_TESTS` (default: `OFF`)
-Enables tests that depend on host runtime conditions (audio device availability, integration assumptions):
-- `ProjectRoundTripTest`
-- `AutosaveRoundTripTest`
-- `AestraAudioTest`
-- `AestraAudioSoakTest`
-
-### `AESTRA_ENABLE_EXPERIMENTAL_TESTS` (default: `OFF`)
-Enables tests currently under investigation for consistency/portability:
-- `AestraWaveformLockTest`
-- `AestraAudioCallbackTest`
-- `AestraSampleRateConverterTest`
-
-These tests are still compiled by default, but they are not registered in CTest unless explicitly enabled.
-
-## Maintained Default CI Path
+## Run what CI runs
 
 ```bash
-cmake -S . -B build -DAESTRA_HEADLESS_ONLY=ON -DAESTRA_ENABLE_UI=OFF
-cmake --build build -j2
-ctest --test-dir build --output-on-failure -R \
-  "CommandHistoryTest|MoveClipCommandTest|MacroCommandTest|AestraOscillatorTest|AestraMixerBusTest|AestraAtomicSaveTest"
+cmake -S . -B build-ci -DAESTRA_CI=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-ci --parallel
+ctest --test-dir build-ci --output-on-failure
 ```
 
-This is the maintained cross-platform gate used in the main CI workflow. It is intentionally narrower than the broader local confidence suite.
+`AESTRA_CI=ON` sets the same options as CI: no interface, no app, and only tests that need neither a sound card nor a particular computer. On Windows, add the vcpkg toolchain from the [building guide](../getting-started/building.md) and `-C Release` to `ctest`.
 
-## Current high-value self-contained confidence suite
+The interface tests need a build with `-DAESTRA_ENABLE_UI=ON -DAESTRA_ENABLE_TESTS=ON`.
 
-These are the self-contained tests that currently give the best signal for the internal plugin and headless audio paths without requiring runtime-sensitive registration:
-
-- `RumbleStateTest`
-- `RumblePluginFactoryTest`
-- `RumbleUsagePathTest`
-- `RumbleDiscoveryTest`
-- `ArsenalInstrumentAttachmentTest`
-- `InternalPluginProjectRoundTripTest`
-- `RumbleRenderTest`
-- `RumbleArsenalAudibleTest`
-
-Recommended local run:
+## Run a few
 
 ```bash
-cmake -S . -B build-dev
-cmake --build build-dev --target \
-  RumbleStateTest \
-  RumblePluginFactoryTest \
-  RumbleUsagePathTest \
-  RumbleDiscoveryTest \
-  ArsenalInstrumentAttachmentTest \
-  InternalPluginProjectRoundTripTest \
-  RumbleRenderTest \
-  RumbleArsenalAudibleTest -j2
+# One test, or a family of them, by name
+ctest --test-dir build-ci -R Rumble --output-on-failure
 
-./build-dev/Tests/RumbleStateTest
-./build-dev/Tests/RumblePluginFactoryTest
-./build-dev/Tests/RumbleUsagePathTest
-./build-dev/Tests/RumbleDiscoveryTest
-./build-dev/Tests/ArsenalInstrumentAttachmentTest
-./build-dev/Tests/InternalPluginProjectRoundTripTest
-./build-dev/Tests/Headless/RumbleRenderTest /tmp/rumble_ci
-./build-dev/Tests/Headless/RumbleArsenalAudibleTest
+# Everything that protects one part of Aestra
+ctest --test-dir build-ci -L '^contract:durability$' --output-on-failure
+
+# List without running
+ctest --test-dir build-ci -N
 ```
 
-## Runtime-sensitive coverage
+Every test has one **contract label**, which says what it protects:
 
-These are built by default but not registered in CTest unless `AESTRA_ENABLE_RUNTIME_TESTS=ON`:
+| Label | Protects |
+| --- | --- |
+| `contract:application` | The app's own behavior |
+| `contract:audio` | What you hear |
+| `contract:core` | The foundation other modules stand on |
+| `contract:durability` | Saving, loading, recovery and undo |
+| `contract:ownership` | Who owns an engine, and when it goes away |
+| `contract:plugins` | Aestra's plugins, and hosting other people's |
+| `contract:realtime` | The audio thread never waits |
+| `contract:security` | Files and updates that can't be trusted |
 
-- `ProjectRoundTripTest`
-- `AutosaveRoundTripTest`
-- `AestraAudioTest`
-- `AestraAudioSoakTest`
+CI fails when a test has none, or more than one. Benchmarks on an approved list are the exception.
 
-## Offline export parity coverage
+## Tests that are off by default
 
-This validates that the exporter produces bit-correlated output matching the engine's live playback path:
+These are built but not registered with CTest, so a normal run skips them:
 
-- `OfflineRenderRegressionTest`
+| Option | Turns on |
+| --- | --- |
+| `AESTRA_ENABLE_RUNTIME_TESTS=ON` | Tests that need a sound card, a long run, or the whole project behavior. Examples: `AestraAudioTest`, `AestraAudioSoakTest`, `ArsenalInstrumentAttachmentTest`. |
+| `AESTRA_ENABLE_EXPERIMENTAL_TESTS=ON` | Tests that aren't reliable everywhere yet. Examples: `AestraWaveformLockTest`, `AestraAudioCallbackTest`, `AestraSampleRateConverterTest`. |
 
-This test is now included in the confidence suite and can be run locally via:
-
-```bash
-./build-dev/Tests/Headless/OfflineRenderRegressionTest
-```
-
-`OfflineRenderRegressionTest` is now a self-contained headless parity test. It does not rely on a checked-in golden WAV; instead it compares `AudioExporter` output against a direct engine reference render in-process.
-
-Typical local run:
-
-```bash
-cmake --build build-dev --target OfflineRenderRegressionTest -j2
-./build-dev/Tests/Headless/OfflineRenderRegressionTest
-```
-
-## Full Local Verification (opt-in)
+`AESTRA_CI=ON` forces both off, so leave it out here:
 
 ```bash
-cmake -S . -B build \
+cmake -S . -B build-full -DAESTRA_ENABLE_TESTS=ON \
   -DAESTRA_ENABLE_RUNTIME_TESTS=ON \
   -DAESTRA_ENABLE_EXPERIMENTAL_TESTS=ON
-cmake --build build -j2
-cd build
-ctest --output-on-failure
+cmake --build build-full --parallel
+ctest --test-dir build-full --output-on-failure
 ```
 
-## Labeling
+CMake prints a line for each test it built but didn't register.
 
-When enabled, runtime/experimental suites are labeled to support filtered runs:
-- runtime/device/integration/soak labels for runtime-sensitive tests
-- experimental/unstable labels for under-investigation tests
+## Export matches playback
 
-Examples:
+`OfflineRenderRegressionTest` renders the same project through the exporter and straight from the engine, and compares the two. There is no stored audio file to keep up to date.
 
 ```bash
-# Run only runtime tests (if enabled)
-ctest -L runtime --output-on-failure
-
-# Skip unstable tests
-ctest -LE unstable --output-on-failure
+ctest --test-dir build-ci -R OfflineRenderRegressionTest --output-on-failure
 ```
+
+## When you add a test
+
+1. Put it beside similar ones in `Tests/`, and register it with `add_test`.
+2. Give it one contract label with `set_tests_properties(... LABELS ...)`.
+3. Register it without an option unless it really needs a sound card or takes minutes. A test that CI doesn't run protects nobody.

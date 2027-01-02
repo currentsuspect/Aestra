@@ -8,6 +8,11 @@ flows, *before* reorganising any of it
 
 ---
 
+> **Note, 1 January 2027:** this is a survey of the code as it was on 27 July 2026, kept for its reasoning.
+> Much of what it found has changed since. For example, General settings now work, and the
+> autosave interval and the recent files are read.
+> Check the code before you rely on a row.
+
 ## Why a flow map and not a fix list
 
 The ownership audit answered "who owns this". It did not answer "does a change

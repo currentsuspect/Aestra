@@ -64,9 +64,17 @@ int main() {
 
         Preferences& preferences = Preferences::instance();
 
+        preferences.load();
+        require(preferences.skin == "tactile", "a new copy starts in Neo-tactile");
+        preferences.skin = "flat";
+        preferences.load();
+        require(preferences.skin == "tactile", "and has it saved, so the next start is the same");
+        preferences.skin = "classic";
+
         writePreferences(R"({"autoSave":{"intervalSeconds":120}})");
         preferences.load();
         require(preferences.autoSaveIntervalSeconds == 120, "a valid preferences document loads");
+        require(preferences.skin == "classic", "a copy updated from before the looks keeps Classic");
 
         preferences.autoSaveIntervalSeconds = 456;
         writePreferences(R"({"autoSave":{"intervalSeconds":120}} trailing-corruption)");
@@ -79,6 +87,7 @@ int main() {
         preferences.autoSaveIntervalSeconds = 456;
         writePreferences("{");
         expectDefaults(preferences, "incomplete object");
+        require(preferences.skin == "classic", "a damaged file is an updated copy too: it keeps Classic");
 
         preferences.autoSaveIntervalSeconds = 456;
         writePreferences(R"({"autoSave":{"intervalSeconds":1e100}})");

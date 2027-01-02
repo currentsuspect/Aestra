@@ -274,6 +274,82 @@ void testJournalManagerOversizeSkips(const std::filesystem::path& dir) {
     require(!std::filesystem::exists(journal), "oversize snapshot produced no journal file");
 }
 
+void testNextSessionIsTheOneRecovered(const std::filesystem::path& dir) {
+    std::cout << "[manager] after a crash the newest session comes back, not one left from before (AUD-10)\n";
+    const std::string journal = (dir / "journal-sessions.aesj").string();
+    // Each session ends without clearJournal(): a quit with Don't Save, or a crash.
+    const auto session = [&journal](int first, int last) {
+        std::atomic<int> state{first};
+        JournalManager manager;
+        manager.initialize(managerConfig(journal, [&state](std::string& out) {
+            out = stampedJson(state.load());
+            return true;
+        }));
+        for (int n = first; n <= last; ++n) {
+            state.store(n);
+            manager.markDirty();
+            require(waitForFrames(journal, static_cast<size_t>(n - first + 1)), "the session journals each change");
+            std::string now;
+            uint64_t upTo = 0;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while ((!JournalCodec::replayToSnapshot(journal, now, upTo) || now != stampedJson(n)) &&
+                   std::chrono::steady_clock::now() < deadline)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            require(now == stampedJson(n), "what would be recovered is the newest change");
+        }
+        manager.shutdown();
+    };
+    session(1, 3);   // yesterday's work, left with Don't Save
+    session(11, 12); // today's work, then a crash
+
+    std::string snapshot;
+    uint64_t upTo = 0;
+    require(JournalCodec::replayToSnapshot(journal, snapshot, upTo), "the journal replays");
+    require(snapshot == stampedJson(12), "today's last change is recovered");
+
+    // A session with nothing to journal leaves the earlier one alone.
+    {
+        JournalManager manager;
+        manager.initialize(managerConfig(journal, [](std::string&) { return false; }));
+        manager.shutdown();
+    }
+    require(JournalCodec::replayToSnapshot(journal, snapshot, upTo) && snapshot == stampedJson(12),
+            "opening the song again without a change keeps it");
+}
+
+void testTwoSessionsInOneFile(const std::filesystem::path& dir) {
+    std::cout << "[codec] a file an older version left with two sessions in it gives back the second (AUD-10)\n";
+    const std::string journal = (dir / "journal-two.aesj").string();
+    const auto append = [&journal](uint64_t seq, int base, int n) {
+        const JSON root = JSON::parse(stampedJson(n));
+        JournalCodec::Frame frame;
+        frame.seq = seq;
+        frame.wallMs = static_cast<uint64_t>(n) * 1000;
+        if (base == 0) {
+            frame.kind = JournalCodec::kFullFrame;
+            frame.baseHash = JournalCodec::canonicalHash(root);
+            frame.payload = stampedJson(n);
+        } else {
+            const JSON from = JSON::parse(stampedJson(base));
+            frame.kind = JournalCodec::kDiffFrame;
+            frame.baseHash = JournalCodec::canonicalHash(from);
+            frame.payload = JournalCodec::diffTrees(from, root).toString(0);
+        }
+        require(JournalCodec::appendFrame(journal, frame), "append a frame");
+    };
+    append(1, 0, 1);
+    append(2, 1, 2);
+    append(1, 0, 11);
+    append(2, 11, 12);
+    std::string snapshot;
+    uint64_t upTo = 0;
+    require(JournalCodec::replayToSnapshot(journal, snapshot, upTo), "the file replays");
+    require(snapshot == stampedJson(12) && upTo == 12000, "up to the second session's last change");
+
+    append(7, 12, 13); // a gap is still where trust ends
+    require(JournalCodec::replayToSnapshot(journal, snapshot, upTo) && snapshot == stampedJson(12), "a gap still stops replay");
+}
+
 #ifndef _WIN32
 [[noreturn]] void crashAfterJournal(const std::string& journalPath) {
     std::atomic<int> counter{0};
@@ -351,6 +427,8 @@ int main(int argc, char** argv) {
     testJournalManagerTicksAndReplays(dir.path());
     testJournalManagerPluginStateForcesFullFrame(dir.path());
     testJournalManagerOversizeSkips(dir.path());
+    testTwoSessionsInOneFile(dir.path());
+    testNextSessionIsTheOneRecovered(dir.path());
     testJournalManagerShutdownDoesNotWaitOutAHop(dir.path());
 #ifndef _WIN32
     testKillNineJournalReplays(dir.path());

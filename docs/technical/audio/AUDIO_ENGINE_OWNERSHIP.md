@@ -55,7 +55,7 @@ All non-owning, all injected:
 
 `AestraContent` · `AestraApp::getAudioEngine()` (accessor over the controller's engine)
 · `MuseService` · `CommandContext` / `CommandRegistry` · `PlaybackGraphController` ·
-`AudioSettingsPage` · `ExportDialog` · `PianoRollPanel` · `PerformanceHUD` ·
+`AudioSettingsPage` · `ExportDialog` · `PianoRollPanel` ·
 `UnifiedHUD` · `UnifiedProfiler` · `AudioExporter` · `AudioRenderer`
 
 **A borrower must not outlive the owner of the engine it borrows.** The rule is stated

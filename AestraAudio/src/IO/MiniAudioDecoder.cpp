@@ -33,6 +33,9 @@ namespace {
 // past nine minutes. ~720 MB at float32 while decoding, half that once compacted to 16-bit; memory fills as the file is
 // read (loadWithMiniAudio), so a header that lies about its length does not cost that much.
 constexpr size_t kMaxDecodedSamples = 180000000;
+// A header is untrusted input. Callers size work from the decoded rate (time-stretch's analysis window doubles to
+// 0.04 s of samples and its spectra scale with the rate), so refuse rates no converter or card can produce.
+constexpr uint32_t kMaxDecodableSampleRate = 1536000;
 
 void downmixToStereoImpl(const std::vector<float>& input, uint32_t inChannels, std::vector<float>& output) {
     if (inChannels == 0)
@@ -124,9 +127,9 @@ bool loadWav(const std::string& filePath, std::vector<float>& audioData, uint32_
             if (!readExact(file, &bitsPerSample, sizeof(uint16_t))) {
                 return false;
             }
-            uint16_t expectedBlockAlign = channelCount * static_cast<uint16_t>(bitsPerSample / 8);
-            uint32_t expectedByteRate = sr * static_cast<uint32_t>(expectedBlockAlign);
-            if (blockAlign != expectedBlockAlign || byteRate != expectedByteRate) {
+            const uint32_t expectedBlockAlign = static_cast<uint32_t>(channelCount) * (bitsPerSample / 8);
+            const uint64_t expectedByteRate = static_cast<uint64_t>(sr) * expectedBlockAlign;
+            if (blockAlign != expectedBlockAlign || static_cast<uint64_t>(byteRate) != expectedByteRate) {
                 return false;
             }
             if (chunkSize > 16)
@@ -147,7 +150,7 @@ bool loadWav(const std::string& filePath, std::vector<float>& audioData, uint32_
         return false;
     if (audioFormat != 1 && audioFormat != 3)
         return false;
-    if (channelCount == 0 || channelCount > 64 || sr == 0)
+    if (channelCount == 0 || channelCount > 64 || sr == 0 || sr > kMaxDecodableSampleRate)
         return false;
 
     // Guard against division by zero (RTM-001) and unsupported bit depths
@@ -262,7 +265,7 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
     UINT32 ch = 0;
     if (FAILED(curType->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, &sr)) ||
         FAILED(curType->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS, &ch)) ||
-        sr == 0 || ch == 0 || ch > 64) {
+        sr == 0 || sr > kMaxDecodableSampleRate || ch == 0 || ch > 64) {
         return false;
     }
     sampleRate = sr;
@@ -374,7 +377,8 @@ bool loadWithMiniAudio(const std::string& filePath, std::vector<float>& audioDat
 #endif
     ma_uint64 len = 0;
     if (ma_decoder_get_length_in_pcm_frames(&decoder, &len) != MA_SUCCESS || len == 0 ||
-        decoder.outputChannels == 0 || decoder.outputChannels > 64 || decoder.outputSampleRate == 0) {
+        decoder.outputChannels == 0 || decoder.outputChannels > 64 || decoder.outputSampleRate == 0 ||
+        decoder.outputSampleRate > kMaxDecodableSampleRate) {
         ma_decoder_uninit(&decoder);
         return false;
     }
@@ -473,7 +477,8 @@ bool decodeAudioPreview(const std::string& filePath, std::vector<float>& audioDa
         return false;
 #endif
 
-    if (decoder.outputSampleRate == 0 || decoder.outputChannels != 2) {
+    if (decoder.outputSampleRate == 0 || decoder.outputSampleRate > kMaxDecodableSampleRate ||
+        decoder.outputChannels != 2) {
         ma_decoder_uninit(&decoder);
         return false;
     }

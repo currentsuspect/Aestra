@@ -149,6 +149,11 @@ public:
 
         std::string errorMessage;
         std::vector<std::string> missingAssets;
+        /// Stored paths of audio files that are there but are not the files the project was saved with: another
+        /// size, or other content at their start or end (SampleFingerprint.h says exactly what is checked), or they
+        /// could not be read to tell. Their clips play whatever the file holds now (#264). A file in missingAssets is
+        /// not listed here too. Older projects, saved without fingerprints, report nothing until they are saved again.
+        std::vector<std::string> changedAssets;
         std::vector<MissingPlugin> missingPlugins;
 
         /// Plugins that WERE installed but rejected their own saved state. The

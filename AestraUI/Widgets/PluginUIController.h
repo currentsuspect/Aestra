@@ -163,7 +163,8 @@ public:
     void closeEditorsNotKept();
     using PresetContextProvider =
         std::function<std::optional<PresetContext>(const std::shared_ptr<Aestra::Audio::IPluginInstance>&)>;
-    void setPresetContextProvider(PresetContextProvider provider) { m_presetContext = std::move(provider); }
+    /// Also opens the preset library, and copies the Verb's old presets into it the first time.
+    void setPresetContextProvider(PresetContextProvider provider);
     /// Records a scroll or key edit still waiting to end, in every open plugin window (CommandHistory::setOnBeforeChange).
     void recordPendingEdits(bool asLastSeen);
     /// Keys for an open preset browser or Save form; true when one took the key.

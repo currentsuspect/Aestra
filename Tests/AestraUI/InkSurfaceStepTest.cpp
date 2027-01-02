@@ -75,7 +75,8 @@ int main() {
         }
     }
 
-    // Part 2: the big areas the sweep put back on the bed or the card.
+    // Part 2: the big areas the sweep put back on the bed or the card. Neo-tactile and Flat lay panels on the card instead
+    // (the look, 29 Dec 2026); Classic keeps the token each line names.
     const std::string root = AESTRA_SOURCE_DIR;
     const std::vector<Site> sites = {
         {"Source/Components/TrackManagerUIRender.cpp", "renderer.fillRect(controlBg, themeManager.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "timeline track list column"},
@@ -83,23 +84,23 @@ int main() {
         {"Source/Components/FilePreviewPanel.cpp", "bgColor = theme.getColor(\"backgroundSecondary\")", "backgroundSecondary", "file preview panel"},
         {"Source/Panels/AuditionHub.cpp", "r.fillRect(f.nav, theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "Audition sidebar"},
         {"Source/Panels/AuditionHub.cpp", "if (active) r.fillRect(rect, theme.getColor(\"backgroundSecondary\"));", "backgroundSecondary", "Audition active page row"},
-        {"Source/Panels/TakesPanel.cpp", "bounds.bottom() - layout.bar.y), theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "Versions panel body"},
-        {"Source/Panels/PatternBrowserPanel.cpp", "m_backgroundColor = themeManager.getColor(\"backgroundPrimary\");", "backgroundPrimary", "Patterns list body"},
-        {"AestraUI/Widgets/PianoRollInspector.cpp", "renderer.fillRect(b, bed);", "bed", "piano roll side panel body"},
+        {"Source/Panels/TakesPanel.cpp", "bounds.bottom() - layout.bar.y), theme.getColor(AestraUI::Skin::dark() ? \"backgroundSecondary\" : \"backgroundPrimary\"));", "backgroundPrimary", "Versions panel body"},
+        {"Source/Panels/PatternBrowserPanel.cpp", "m_backgroundColor = themeManager.getColor(AestraUI::Skin::dark() ? \"backgroundSecondary\" : \"backgroundPrimary\");", "backgroundPrimary", "Patterns list body"},
+        {"AestraUI/Widgets/PianoRollInspector.cpp", "renderer.fillRect(b, Skin::dark() ? card : bed);", "bed", "piano roll side panel body"},
         {"Source/Panels/SampleEditorPanel.cpp", "renderer.fillRect(b, theme.getColor(\"backgroundPrimary\"));\n        const NUIColor rule", "backgroundPrimary", "Sample Editor body"},
         {"Source/Panels/AudioClipEditorPanel.cpp", "renderer.fillRect(bounds, canvasColor());", "canvasColor", "Audio Clip Editor body"},
-        {"Source/Panels/WindowPanel.cpp", "auto bodyColor = theme.getColor(\"backgroundPrimary\");", "backgroundPrimary", "docked and floating panel body"},
+        {"Source/Panels/WindowPanel.cpp", "const char* surface = AestraUI::Skin::on() ? \"backgroundSecondary\" : \"backgroundPrimary\";\n    auto bodyColor = theme.getColor(surface);", "backgroundPrimary", "docked and floating panel body"},
         {"AestraUI/Widgets/RumblePluginEditor.cpp", "b.height - headerHeight()}, token(\"backgroundPrimary\"));", "backgroundPrimary", "Rumble editor body"},
-        {"Source/Components/TrackManagerUIRender.cpp", "themeManager.getColor(\"backgroundPrimary\"));\n    renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX", "backgroundPrimary", "timeline ruler corner"},
+        {"Source/Components/TrackManagerUIRender.cpp", "themeManager.getColor(\"backgroundPrimary\"));\n    if (!AestraUI::Skin::dark()) renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX", "backgroundPrimary", "timeline ruler corner"},
         {"Source/Components/TrackManagerUIToolbar.cpp", "renderer.fillRect(row, theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "timeline toolbar strip"},
-        {"Source/Panels/WindowPanel.cpp", "auto titleBarColor = theme.getColor(\"backgroundPrimary\");", "backgroundPrimary", "panel title bar (the panel surface, separated by the border line)"},
+        {"Source/Panels/WindowPanel.cpp", "auto titleBarColor = theme.getColor(surface);", "backgroundPrimary", "panel title bar (the panel surface, separated by the border line)"},
         {"Source/Components/TimelineMinimapBar.cpp", "colors_.glassFill = theme.getColor(\"backgroundPrimary\");", "backgroundPrimary", "minimap fill"},
         {"Source/Components/TimelineMinimapBar.cpp", "colors_.glassBorder = theme.getColor(\"backgroundSecondary\");", "backgroundSecondary", "minimap border"},
         {"Source/Components/AudioVisualizer.cpp", "renderer.fillRoundedRect(bounds, 4.0f, backgroundColor_);", "backgroundColor_ (the theme's panel colour)", "meter / scope / waveform fill"},
         {"Source/Components/AudioVisualizer.cpp", "renderer.fillRoundedRect(meter, 4.0f, backgroundColor_);", "backgroundColor_ (the theme's panel colour)", "VU meter fill"},
         {"AestraUI/Widgets/PianoRollToolbar.cpp", "toolbarBg = themeManager.getColor(\"backgroundSecondary\");", "backgroundSecondary", "piano roll toolbar strip"},
-        {"AestraUI/Base/NUICustomTitleBar.cpp", "const NUIColor bgColor = themeManager.getColor(\"timelineBed\");", "timelineBed", "title bar (the outer bed)"},
-        {"Source/Panels/TransportBar.cpp", "renderer.fillRect(bounds, theme.getColor(\"timelineBed\"));", "timelineBed", "transport strip (the outer bed)"},
+        {"AestraUI/Base/NUICustomTitleBar.cpp", "const NUIColor bgColor = themeManager.getColor(Skin::dark() ? \"backgroundSecondary\" : \"timelineBed\");", "timelineBed", "title bar (the outer bed)"},
+        {"Source/Panels/TransportBar.cpp", "renderer.fillRect(bounds, theme.getColor(AestraUI::Skin::on() ? \"backgroundSecondary\" : \"timelineBed\"));", "timelineBed", "transport strip (the outer bed)"},
         {"Source/Components/FileBrowser.cpp", "renderer.fillRect(fileBrowserBounds, themeManager.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "file browser sidebar (one panel, header and list)"},
         {"Source/Settings/MissingAssetsDialog.cpp", "theme.radiusL, theme.backgroundSecondary)", "backgroundSecondary", "Missing assets dialog card"},
     };

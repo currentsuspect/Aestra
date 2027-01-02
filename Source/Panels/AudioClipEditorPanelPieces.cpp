@@ -12,7 +12,7 @@
 #include "Commands/SetAudioPiecesCommand.h"
 #include "Commands/SetClipEditsCommand.h"
 #include "Commands/TrimClipCommand.h"
-#include "IO/SamplePool.h"
+#include "IO/AudioBuffer.h"
 #include "Models/AudioPiecesEdit.h"
 #include "Models/AudioPiecesHits.h"
 #include "Models/AudioPiecesRender.h"

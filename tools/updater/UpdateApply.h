@@ -22,6 +22,8 @@
 
 #include <sstream>
 
+#include "ReplacedVersionAudio.h"
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -101,6 +103,16 @@ inline void makeExecutable(const fs::path& file) {
 #endif
 }
 
+/// Give @p dir a name nothing else has ("Aestra.old.kept", "Aestra.old.kept-2" ...), so nothing replaces or deletes it.
+inline bool setAside(const Ops& ops, const fs::path& dir) {
+    std::error_code ec;
+    for (int n = 1; n < 100; ++n) {
+        const fs::path to = dir.string() + ".kept" + (n > 1 ? "-" + std::to_string(n) : "");
+        if (!fs::exists(to, ec) && !ec) return renameWithRetry(ops, dir, to);
+    }
+    return false;
+}
+
 inline Result applyUpdate(const Plan& plan, const Ops& ops = Ops()) {
     std::error_code ec;
     if (!fs::is_regular_file(plan.stagedDir / plan.exeName, ec)) return {Outcome::StagedInvalid, "the new version has no " + plan.exeName};
@@ -110,7 +122,9 @@ inline Result applyUpdate(const Plan& plan, const Ops& ops = Ops()) {
     }
     makeExecutable(plan.stagedDir / plan.exeName);
 
-    fs::remove_all(plan.backupDir, ec); // the backup of an update from before: this one replaces it
+    // The backup of an update from before: this one replaces it, unless it has the only copy of someone's sounds.
+    if (Aestra::ReplacedVersionAudio::bringBack(plan.appDir, plan.backupDir)) fs::remove_all(plan.backupDir, ec);
+    else if (!setAside(ops, plan.backupDir)) return {Outcome::BackupFailed, "recordings or exports from an earlier version are still in " + plan.backupDir.string() + " and could not be moved aside"};
     if (!renameWithRetry(ops, plan.appDir, plan.backupDir)) return {Outcome::BackupFailed, "the current version is in use and could not be moved aside"};
 
     if (!renameWithRetry(ops, plan.stagedDir, plan.appDir)) {

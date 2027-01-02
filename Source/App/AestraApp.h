@@ -158,7 +158,7 @@ private:
     std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;
     void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
     /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
-    void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
+    bool relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
     void relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath);
     // Main-thread hop for workers (the dialog's picker+decode run off-thread so
     // the event loop never blocks behind a native dialog).
@@ -232,8 +232,6 @@ private:
     void saveProjectCopy();
     void addSaveCopyItems(AestraUI::NUIContextMenu& menu); // CollectSong.cpp
     void collectAndSave();
-    /// Whether @p audioFile belongs to a song whose files are being copied right now.
-    bool isBeingCollected(const std::string& audioFile) const;
     /// Show a native picker without blocking the UI thread; @p onPicked runs on
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.
@@ -287,15 +285,6 @@ private:
     void applyUIState(const ProjectSerializer::UIState& state);
     void updateWindowTitle();
     void startExport();
-    /** @brief Delete recording files this session can no longer reference
-     *  (discarded takes in unsaved projects). Runs at project New/Open
-     *  boundaries, where no crash recovery is pending and the on-disk project
-     *  is the keeper — never at shutdown, which may still serve recovery.
-     *  Files referenced by a live clip or by the saved project on disk are
-     *  always kept. @p keeperProjectPath overrides the project file consulted
-     *  as the on-disk keeper (used after a successful Open, where the document
-     *  path has already moved to the newly loaded project). */
-    void cleanupUnreferencedRecordings(const std::string& keeperProjectPath = "");
     /** @brief Push the project name and saved state to the title bar. */
     void pushProjectStatus();
     void wireVersionsPanel(Aestra::Audio::TakesPanel& panel);

@@ -38,4 +38,4 @@ it, without written permission.
 
 ---
 
-*Copyright © 2026 Dylan Makori / Aestra Studios.*
+*Copyright © 2027 Dylan Makori / Aestra Studios.*

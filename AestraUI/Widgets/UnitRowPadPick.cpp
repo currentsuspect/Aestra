@@ -27,6 +27,7 @@ bool UnitRow::beginPadPick(int step, NUIModifiers modifiers) {
     if ((!shift && !ctrl) || step < 0 || step >= m_stepCount || (m_type != UnitType::Sampler && m_type != UnitType::PitchedSampler) ||
         shouldUseNoteRoll() || !m_patternId.isValid() || !m_trackManager)
         return false;
+    m_lastClipClickTimeMs = 0; // a pick ends a double-click: the click after it is a first one, on a pad or a gap
     m_velEditStep = step;
     m_stepGestureLastStep = step;
     m_stepGestureMode = StepGestureMode::Pick;

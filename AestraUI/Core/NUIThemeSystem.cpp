@@ -1493,4 +1493,6 @@ void NUIThemePresets::finishDerivedTokens(NUIThemeProperties& theme) {
     theme.glassShade = light ? NUIColor::black().withAlpha(0.14f) : NUIColor::black().withAlpha(0.70f);
 }
 
+NUIColor Skin::museDot() { return NUIColor::fromHex(0x7c4dff); }
+
 } // namespace AestraUI

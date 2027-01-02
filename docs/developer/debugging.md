@@ -1,6 +1,6 @@
 # Debugging Guide
 
-This page is the lightweight entry point for debugging Aestra without sending people into a broken self-link loop.
+Where to start when something in Aestra goes wrong and you want to find out why.
 
 ## What this page is for
 
@@ -37,13 +37,15 @@ Recommended references:
 
 High-signal self-contained tests:
 - `RumbleStateTest`
+- `RumbleRenderTest`
+- `RumbleArsenalAudibleTest`
+
+These are always built, but `ctest` only lists them when you configure with `-DAESTRA_ENABLE_RUNTIME_TESTS=ON`. You can also run the program itself:
 - `RumblePluginFactoryTest`
 - `RumbleUsagePathTest`
 - `RumbleDiscoveryTest`
 - `ArsenalInstrumentAttachmentTest`
 - `InternalPluginProjectRoundTripTest`
-- `RumbleRenderTest`
-- `RumbleArsenalAudibleTest`
 
 ### 3. General audio-engine bugs
 Start here when the symptom is:
@@ -53,7 +55,6 @@ Start here when the symptom is:
 - device init/fallback issues
 
 Recommended references:
-- [Performance Tuning](performance-tuning.md)
 - [Testing & CI](../technical/testing_ci.md)
 - [Threading Model](../technical/THREADING_MODEL.md)
 
@@ -99,7 +100,6 @@ Then use:
 ## Related references
 
 - [Bug Reports Guide](bug-reports.md)
-- [Performance Tuning](performance-tuning.md)
 - [Testing & CI](../technical/testing_ci.md)
 - [Rumble MVP Plan](../technical/RUMBLE_MVP_PLAN.md)
 - [Roadmap](../technical/roadmap.md)

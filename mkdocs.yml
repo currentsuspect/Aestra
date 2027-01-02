@@ -9,8 +9,8 @@ site_name: Aestra
 site_url: https://currentsuspect.github.io/Aestra
 site_author: Dylan Makori / Aestra Studios
 site_description: >-
-  Aestra is a next-generation Digital Audio Workstation built from scratch with precision,
-  fusing ultra-low latency audio with a GPU-accelerated UI and intentional workflow design.
+  Aestra is a free DAW for Windows and Linux, built to run well on modest computers.
+  These docs cover building it, how it works inside, and working on it.
 
 repo_name: currentsuspect/Aestra
 repo_url: https://github.com/currentsuspect/Aestra
@@ -28,25 +28,18 @@ exclude_docs: |
 not_in_nav: |
   /CONTRIBUTING_CORE.md
   /audits/
-  /developer/PROFILER_MIGRATION_GUIDE.md
   /security/
   /technical/LOADER_TODOS.md
   /technical/THREADING_MODEL.md
-  /technical/TODO-E003-MacroCommand.md
-  /technical/ai-guide.md
   /technical/command_model.md
   /technical/engineering-health.md
   /technical/muse_state_ownership.md
   /technical/settings_view_state_map.md
   /technical/ui/ADAPTIVE_FPS_QUICKREF.md
   /technical/ui/COMPONENT_CHECKLIST.md
-  /technical/ui/PLATFORM_MIGRATION.md
-  /technical/ui/TESTING_NOTES.md
-  /technical/ui/THEME_DEMO_GUIDE.md
-  /technical/ui/THORVG_INTEGRATION.md
 
 copyright: >
-  Copyright © 2026 <strong>Aestra Studios</strong>.
+  Copyright © 2027 <strong>Aestra Studios</strong>.
   Crafted with precision by <a href="https://github.com/currentsuspect">Dylan Makori</a>.
 
 # ----------------------------------------
@@ -204,7 +197,7 @@ extra:
       name: Email Aestra Support
   version:
     provider: mike
-    label: v1.1-dev
+    label: 0.9 beta
   meta:
     image: images/og-image.png
     description: "Aestra – a modern audio workstation built with precision and love."
@@ -221,22 +214,18 @@ nav:
       - Building Aestra: getting-started/building.md
       - Quickstart: getting-started/quickstart.md
       - MIDI Files: getting-started/midi-files.md
-      - Validate Public Core Build: getting-started/validate-core-build.md
-  - 🧩 Architecture:
-      - System Overview: architecture/overview.md
-      - Module Hierarchy: architecture/modules.md
+      - Check Your Build: getting-started/validate-core-build.md
+  - 🧩 Architecture: architecture/overview.md
   - 👨‍💻 Developer Guide:
       - Contributing: developer/contributing.md
       - Coding Style: developer/coding-style.md
       - Style Guide: developer/style-guide.md
       - Bug Reports: developer/bug-reports.md
       - Debugging: developer/debugging.md
-      - Performance Tuning: developer/performance-tuning.md
       - Theme Previews: developer/ui-theme-preview.md
   - ⚙️ Technical Reference:
       - FAQ: technical/faq.md
       - Glossary: technical/glossary.md
-      # AI Guide: technical/ai-guide.md  # Deferred - post-Beta
       - Roadmap: technical/roadmap.md
       - Testing & CI: technical/testing_ci.md
       - CI Workflows: technical/ci_workflows.md
@@ -250,8 +239,6 @@ nav:
           - Sinc64 Turbo Paper: technical/audio/SINC64_TURBO_PAPER.md
       - UI Internals:
           - Overview: technical/ui/README.md
-          - Architecture: technical/ui/ARCHITECTURE.md
-          - Progress: technical/ui/PROGRESS.md
           - Color System: technical/ui/AESTRA_COLOR_SYSTEM.md
           - Icon System: technical/ui/ICON_SYSTEM_GUIDE.md
           - Coordinate System: technical/ui/COORDINATE_SYSTEM_QUICK_REF.md

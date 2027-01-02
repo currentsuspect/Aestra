@@ -237,7 +237,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
 
     // Muse, on a card of its own under the selection. An idea is a key you press, with a picture of its notes on it.
     const auto violet = theme.getColor("accentText");
-    const auto museDot = Skin::dark() ? NUIColor::fromHex(0x7c4dff) : violet; // Muse is the violet dot (FD-68), in the new look too
+    const auto museDot = Skin::dark() ? Skin::museDot() : violet;
     const float cardTop = ratchetButton(1).bottom() + 14.0f;
     const int ideaCount = ideas_ && museMode_ != MuseMode::Off ? static_cast<int>(ideas_->size()) : 0;
     const float textWidth = b.width - 2.0f * kPad;

@@ -83,7 +83,7 @@ SPDX-License-Identifier: ASSAL
 Source files carry a one-line header:
 
 ```cpp
-// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// © 2027 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 ```
 
 ---
@@ -142,4 +142,4 @@ service, or using it commercially — see [LICENSE §7.2](LICENSE) and get in to
 
 ---
 
-*Copyright © 2026 Dylan Makori / Aestra Studios. Licensed under ASSAL v1.2.*
+*Copyright © 2027 Dylan Makori / Aestra Studios. Licensed under ASSAL v1.2.*

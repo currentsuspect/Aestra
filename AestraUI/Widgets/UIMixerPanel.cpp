@@ -72,7 +72,7 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
             return;
         }
         m_trackManager->getCommandHistory().pushAndExecute(
-            std::make_shared<Aestra::Audio::SetTrimCommand>(*m_trackManager, *mixerChannel, vm->slotIndex, db));
+            std::make_shared<Aestra::Audio::SetTrimCommand>(*m_trackManager, *mixerChannel, db));
     };
     m_inspector->onWidthEdited = [this](uint32_t channelId, float width) {
         if (!m_viewModel) return;

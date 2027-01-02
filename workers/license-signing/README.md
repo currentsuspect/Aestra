@@ -271,38 +271,33 @@ Do not commit `.dev.vars`, private keys, admin tokens, or generated production k
 
 ### Signing Key (Ed25519)
 
-Generate a production signing key with:
+Generate a production signing key with this. It prints both halves of the same key, so run it once and keep both lines:
 
 ```bash
 node -e "
 const nacl = require('tweetnacl');
 const seed = crypto.getRandomValues(new Uint8Array(32));
 const keyPair = nacl.sign.keyPair.fromSeed(seed);
-const combined = new Uint8Array(64);
-combined.set(keyPair.secretKey, 0);
-process.stdout.write(btoa(String.fromCharCode(...combined)));
+console.log('secret (base64): ' + Buffer.from(keyPair.secretKey).toString('base64'));
+console.log('public (hex):    ' + Buffer.from(keyPair.publicKey).toString('hex'));
 "
 ```
 
-This produces a base64 raw 64-byte Ed25519 secret key. Set it with:
+The first line is the raw 64-byte Ed25519 secret key. Set it with:
 
 ```bash
 wrangler secret put AESTRA_LICENSE_SIGNING_PRIVATE_KEY
-# paste the base64 output
+# paste the secret (base64) value
 ```
 
-The DAW embeds only the raw 32-byte Ed25519 public key extracted from the combined secret:
+The DAW gets only the raw 32-byte public key, the second line. It is not in the source: set it in the environment when you configure a build that accepts paid leases, as `private-release.yml` does from a secret. CMake stops if it is missing, also when it configures again during a build, so export it. Run this from the repository root:
 
 ```bash
-node -e "
-const nacl = require('tweetnacl');
-const seed = crypto.getRandomValues(new Uint8Array(32));
-const keyPair = nacl.sign.keyPair.fromSeed(seed);
-process.stdout.write(Array.from(keyPair.publicKey).map(b => b.toString(16).padStart(2,'0')).join(''));
-"
+export AESTRA_LICENSE_PUBLIC_KEY_HEX=<public hex>
+cmake -S . -B build -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
 ```
 
-The public key hex is placed in the DAW's `LicenseGate.cpp`. It must never receive private signing material.
+The DAW must never receive private signing material.
 
 ### Admin Key
 
@@ -380,11 +375,13 @@ npm run deploy
 
 ## Local Worker/D1 Native Smoke
 
-The native dev public key is `AESTRA_DEV_TEST_PUBKEY_V1`:
+The smoke script signs with a test key whose public half is `AESTRA_DEV_TEST_PUBKEY_V1`:
 
 ```text
 03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8
 ```
+
+A default build doesn't trust it: its own development key is `AESTRA_DEV_TEST_PUBKEY_V3`, set in `AestraLicense/CMakeLists.txt`. So configure the native side of the smoke test with this one.
 
 `scripts/dev-smoke.sh` generates ignored local Wrangler config and `.dev.vars.local-smoke` values for this dev/test
 key. The generated signing value is fixture material derived from the cross-language Worker test seed; it is for local
@@ -401,6 +398,8 @@ scripts/dev-smoke.sh worker
 Then, from the repo root:
 
 ```bash
+export AESTRA_LICENSE_PUBLIC_KEY_HEX=03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DAESTRA_ENABLE_TESTS=ON -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
 cmake --build build-release --target SecAccountEndToEndSmoke -j2
 workers/license-signing/scripts/dev-smoke.sh native
 ```

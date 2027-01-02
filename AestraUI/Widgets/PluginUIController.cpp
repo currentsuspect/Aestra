@@ -27,6 +27,7 @@
 #include "AestraTransientEditor.h"
 
 #include "Models/TrackManager.h"
+#include "Presets/LegacyPresets.h"
 #include "Commands/EffectCommands.h"
 #include "Core/MixerChannel.h"
 
@@ -1273,6 +1274,17 @@ void PluginEditorWindow::setOnClose(std::function<void()> callback) {
 // Preset bar (FD-72): one per open plugin window, the same for Aestra's plugins and VST3/CLAP.
 // ---------------------------------------------------------------------------------------------------------------
 
+void PluginUIController::setPresetContextProvider(PresetContextProvider provider) {
+    m_presetContext = std::move(provider);
+    if (m_presetLibrary) return;
+    namespace P = Aestra::Audio::Presets;
+    m_presetLibrary = std::make_unique<P::PresetLibrary>(P::PresetLibrary::defaultUserRoot());
+    // Presets the Verb kept in its own files (v0.8.2 and earlier) are copied into the library, once. Here, as the app
+    // starts, and not with the first window: an update's backup of the old version may hold them, and that backup is
+    // deleted one start later (UpdateNotifier::handleLastUpdate, which runs after this).
+    P::importLegacyVerbPresets(*m_presetLibrary, P::legacyVerbPresetDirs());
+}
+
 void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow>& editor,
                                          const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
     if (!editor || !instance || !m_presetContext) return;
@@ -1281,9 +1293,6 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     auto context = m_presetContext(instance);
     if (!context) return;
     editor->setOnKnobMenu(context->knobMenu);
-    if (!m_presetLibrary)
-        m_presetLibrary = std::make_unique<Aestra::Audio::Presets::PresetLibrary>(
-            Aestra::Audio::Presets::PresetLibrary::defaultUserRoot());
     auto session = std::make_unique<Aestra::Audio::Presets::PresetSession>(instance, *m_presetLibrary,
                                                                            context->trackName, context->record);
     if (context->saveToProject) session->setProjectPresets(context->projectPresets, context->saveToProject);

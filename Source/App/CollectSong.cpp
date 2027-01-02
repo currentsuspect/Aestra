@@ -11,7 +11,6 @@
 
 namespace Aestra {
 struct CollectJob {
-    std::string song; ///< the project being copied: its recordings are not cleaned up meanwhile
     std::atomic<bool> stop{false};
     std::thread worker;
     ~CollectJob() {
@@ -32,10 +31,6 @@ void AestraApp::addSaveCopyItems(AestraUI::NUIContextMenu& menu) {
     }
     item->setOnClick([this]() { collectAndSave(); });
     menu.addItem(item);
-}
-
-bool AestraApp::isBeingCollected(const std::string& audioFile) const {
-    return m_collectJob && m_collectJob->song.find(std::filesystem::path(audioFile).generic_string()) != std::string::npos;
 }
 
 void AestraApp::collectAndSave() {
@@ -63,7 +58,6 @@ void AestraApp::collectAndSave() {
         const auto song = serializeCurrentProject(0, &uiState);
         if (!song.ok) return m_content->showToast("Collect and save stopped: the song could not be read.");
         m_collectJob = std::make_shared<CollectJob>();
-        m_collectJob->song = song.contents;
         auto* job = m_collectJob.get(); // outlives its worker: the destructor joins
         const bool olderSettings = song.pluginStateCaptureFailed;
         job->worker = std::thread([this, job, olderSettings, contents = song.contents, current, where = path.parent_path(), name]() {

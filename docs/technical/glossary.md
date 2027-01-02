@@ -1,8 +1,6 @@
 # Aestra Glossary
 
-![Glossary](https://img.shields.io/badge/Glossary-Technical%20Terms-blue)
-
-Comprehensive glossary of technical terms, acronyms, and concepts used in Aestra development.
+Words you'll meet in Aestra's docs and code. For the words in the app itself, in everyday language, hover over them on [aestra.studio](https://www.aestra.studio).
 
 ## Table of Contents
 
@@ -18,7 +16,7 @@ Comprehensive glossary of technical terms, acronyms, and concepts used in Aestra
 A fixed-size block of audio samples processed together. Smaller buffers reduce latency but increase CPU usage. Typical sizes: 128, 256, 512, or 1024 samples.
 
 ### Audio Driver
-Software interface between application and audio hardware. Examples include WASAPI, ASIO, and ALSA. CoreAudio is relevant for possible future macOS work.
+Software interface between application and audio hardware. Examples include WASAPI, ASIO, and ALSA.
 
 ### ASIO (Audio Stream Input/Output)
 Low-latency audio driver protocol developed by Steinberg. Widely used in professional audio applications. Aestra loads ASIO drivers on Windows; hardening is ongoing.
@@ -80,9 +78,6 @@ Tool for automatically formatting C++ code according to a style guide. Aestra us
 ### CMake
 Cross-platform build system generator. Aestra uses CMake for configuring and building the project.
 
-### Continuation Indent
-Indentation for line continuations (wrapped lines). Aestra uses 4 spaces.
-
 ### CRTP (Curiously Recurring Template Pattern)
 C++ template pattern where a derived class passes itself as a template parameter to its base class.
 
@@ -90,7 +85,7 @@ C++ template pattern where a derived class passes itself as a template parameter
 Programming approach that organizes data for cache efficiency. Focuses on data layout and access patterns.
 
 ### Immediate Mode
-UI paradigm where widgets are recreated each frame. Simplifies state management. Used in AestraUI.
+UI approach where the interface is described again on every frame. AestraUI does the opposite: it keeps a tree of components (retained mode) and redraws what changed.
 
 ### Lock-Free Queue
 Thread-safe queue implementation without mutexes. Used for command passing between threads in Aestra.
@@ -105,7 +100,7 @@ C++ programming idiom where resource lifetime is tied to object lifetime. Resour
 Requirement that operations complete within strict time constraints. Audio processing must be real-time to avoid glitches.
 
 ### Ring Buffer
-Circular buffer used for lock-free data transfer between threads. Fixed size, overwrites oldest data when full.
+Circular buffer used for lock-free data transfer between threads. Its size is fixed. When it is full, Aestra's refuses new data instead of writing over the old, and the sender decides what to do.
 
 ### Smart Pointer
 C++ object that automatically manages memory. Types:
@@ -121,32 +116,41 @@ Property where code can be safely called from multiple threads without race cond
 
 ## Aestra-Specific Terms
 
+### Arsenal
+Where you choose sounds and write patterns. Each sound is a row with its own steps or notes.
+
+### Audition
+The place for listening to a song, next to a reference track if you have one.
+
+### Pattern
+A block of steps or notes made in the Arsenal. Every clip of a pattern on the timeline changes when the pattern does, unless you make that clip unique.
+
+### Versions
+The panel (`Ctrl+H`) with a project's earlier saves, steps and recovery copies.
+
 ### Adaptive FPS
-AestraUI feature that dynamically adjusts frame rate (1-120 FPS) based on user activity to conserve CPU.
+AestraUI feature that changes the frame rate with what you're doing: 60 or more frames a second while something moves, and at rest only when something changed (about 3 a second otherwise).
 
 ### Core Mode
-Build configuration (`Aestra_CORE_MODE=ON`) that excludes private/premium features. Required for public contributors.
+A build option (`Aestra_CORE_MODE`) left from when Aestra was split between a public and a private repository. The build sets it, but no code reads it, so it changes nothing.
 
 ### Muse
-Aestra's AI-powered music generation and production assistant (in private development).
+Aestra's helper. It suggests ideas while you write, and it is also how scripts and AI agents control a running Aestra, using the same commands as the interface.
 
 ### AestraAudio
 Aestra's audio engine module responsible for playback, recording, and processing.
 
 ### AestraCore
-Foundation module providing platform abstraction, utilities, and common types.
+Foundation module: math, threading, files, logging and JSON.
 
 ### AestraPlat
-Platform-specific implementations, with Windows first today and Linux/macOS handled as bring-up or planned work depending on the subsystem.
+Everything that depends on the operating system: windows, input, file dialogs and threads, for Windows and Linux. macOS is not supported yet.
 
 ### AestraUI
 Custom GPU-accelerated UI framework built specifically for Aestra.
 
-### Premium Features
-Proprietary features available only in paid version (AI models, advanced effects, licensing).
-
 ### Public Build
-Build from the public repository surface without premium/commercial-only modules.
+A build from the public repository alone.
 
 ### Sample Clip
 Visual representation of an audio sample on the timeline. Can be moved, resized, and edited.
@@ -163,10 +167,10 @@ UI component containing playback controls (play, pause, stop, record).
 Self-contained UI element with its own rendering and event handling. Examples: button, slider, dropdown.
 
 ### Coordinate System
-System for positioning UI elements. AestraUI uses hierarchical coordinates (parent-relative).
+System for positioning UI elements. In AestraUI, a component's position is counted from the top left of the window, not from its parent. [Coordinates in AestraUI](ui/COORDINATE_SYSTEM_QUICK_REF.md) has the rules.
 
 ### Culling
-Optimization technique that skips rendering elements outside visible area. Aestra uses 200px culling padding.
+Skipping the drawing of elements that are outside the visible area.
 
 ### Event Handling
 Process of responding to user input (mouse, keyboard). Events propagate through widget hierarchy.
@@ -181,7 +185,7 @@ Cross-platform graphics API used by AestraUI for GPU-accelerated rendering.
 Vertical line indicator showing current playback position on the timeline.
 
 ### Render Loop
-Continuous cycle that updates and draws UI. Aestra's adaptive FPS adjusts loop frequency.
+Continuous cycle that updates and draws the UI. See Adaptive FPS.
 
 ### Ruler
 UI component showing time divisions (bars, beats) on the timeline.
@@ -246,10 +250,7 @@ Rendering order of overlapping UI elements. Higher z-order renders on top.
 **Jules' Utility Class Extensions** - C++ framework for audio applications (not used in Aestra, but referenced).
 
 ### MIDI
-**Musical Instrument Digital Interface** - Protocol for communicating musical data. Aestra reads live MIDI input; MIDI file import/export is in progress.
-
-### ML
-**Machine Learning** - AI technique used in Muse.
+**Musical Instrument Digital Interface** - Protocol for communicating musical data. Aestra reads live MIDI input. It also imports and exports [MIDI files](../getting-started/midi-files.md).
 
 ### MSVC
 **Microsoft Visual C++** - Microsoft's C++ compiler.
@@ -296,7 +297,7 @@ Description of changes in a Git commit. Aestra uses conventional commit format (
 Design pattern where dependencies are provided to an object rather than created internally.
 
 ### Git Hook
-Script that runs automatically on Git events (e.g., pre-commit). Aestra uses hooks for code formatting.
+Script that runs automatically on Git events. Aestra's pre-commit hook looks for secrets and files that shouldn't be committed, and its pre-push hook stops a push straight to `main`.
 
 ### Integration Testing
 Testing multiple components together to verify they work correctly as a system.
@@ -312,15 +313,6 @@ Accumulated cost of suboptimal design decisions. Paid back through refactoring.
 
 ### Unit Test
 Test that verifies a single component in isolation. Helps catch bugs early.
-
-## Usage Examples
-
-**In conversation:**
-- "Increase the **buffer size** to reduce CPU usage."
-- "Use **WASAPI Exclusive mode** for lowest **latency**."
-- "The **audio thread** must be **lock-free** for **real-time** performance."
-- "AestraUI uses **adaptive FPS** to conserve CPU when idle."
-- "Public contributors build in **Core Mode** without **premium features**."
 
 ## Additional Resources
 

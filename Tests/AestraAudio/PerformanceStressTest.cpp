@@ -4,7 +4,7 @@
 #include "AudioEngine.h"
 #include "AudioGraph.h"
 #include "Plugin/AestraFilter.h"
-#include "SamplePool.h"
+#include "AudioBuffer.h"
 
 #include <atomic>
 #include <chrono>

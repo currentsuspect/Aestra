@@ -3,17 +3,17 @@
 # Tests/Guards/file_size_ratchet.cmake for the rules and the regeneration command.
 # <lines> <repo-relative path>
 1510 AestraAudio/include/Core/AudioEngine.h
-2645 AestraAudio/include/Models/TrackManager.h
+2545 AestraAudio/include/Models/TrackManager.h
 2326 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
-4183 AestraAudio/src/Core/AudioEngine.cpp
+4167 AestraAudio/src/Core/AudioEngine.cpp
 1564 AestraUI/Base/NUITextInput.cpp
 3505 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3363 AestraUI/Widgets/AestraEQEditor.cpp
 1864 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1913 AestraUI/Widgets/UnitRow.cpp
-2908 Source/App/AestraApp.cpp
+2727 Source/App/AestraApp.cpp
 3095 Source/Components/FileBrowser.cpp
 3000 Source/Components/TrackUIComponent.cpp
 4750 Source/Core/AestraContent.cpp
-3076 Source/Core/ProjectSerializer.cpp
+3064 Source/Core/ProjectSerializer.cpp

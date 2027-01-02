@@ -1,251 +1,58 @@
-# 🎨 Aestra COLOR SYSTEM — v1.0
+# Colors
 
-Complete color palette and theming guide for AestraUI.
-
-## 🧱 1. Core Structure
-
-Layered backgrounds create visual hierarchy — everything feels "layered," not flat.
-
-| Role | Color | Hex | Description |
-|------|-------|-----|-------------|
-| **Primary Background** | `backgroundPrimary` | `#181819` | Deep matte black with slight warmth — your main canvas |
-| **Secondary Background** | `backgroundSecondary` | `#1e1e1f` | Panels, sidebars, inactive areas — subtle contrast |
-| **Tertiary Surface** | `surfaceTertiary` | `#242428` | Slightly lifted layer — dialogs, popups, mixer sections |
-| **Raised Surface / Card BG** | `surfaceRaised` | `#2c2c31` | Highlighted containers or grouped UI components |
-
-### Usage Example
-```cpp
-// Get layered backgrounds
-NUIColor canvas = themeManager.getColor("backgroundPrimary");
-NUIColor panel = themeManager.getColor("backgroundSecondary");
-NUIColor dialog = themeManager.getColor("surfaceTertiary");
-NUIColor card = themeManager.getColor("surfaceRaised");
-```
-
----
-
-## 💡 2. Accent & Branding
-
-Core Aestra purple — use sparingly for highlights, active states, and selection glow.
-
-| Role | Color | Hex | Description |
-|------|-------|-----|-------------|
-| **Accent / Brand** | `primary` | `#8B7FFF` | Core Aestra purple |
-| **Accent Hover / Light** | `primaryHover` | `#A79EFF` | Hover or glow variant |
-| **Accent Deep / Pressed** | `primaryPressed` | `#665AD9` | Pressed or focused button state |
-
-### Usage Example
-```cpp
-NUIColor accent = themeManager.getColor("primary");
-NUIColor accentHover = themeManager.getColor("primaryHover");
-NUIColor accentPressed = themeManager.getColor("primaryPressed");
-```
-
----
-
-## 🧭 3. Text & Typography
-
-High contrast text colors for readability.
-
-| Role | Color | Hex | Description |
-|------|-------|-----|-------------|
-| **Primary Text** | `textPrimary` | `#E5E5E8` | Main text (bright, high contrast) |
-| **Secondary Text** | `textSecondary` | `#A6A6AA` | Subtext, labels, muted sections |
-| **Disabled Text** | `textDisabled` | `#5A5A5D` | Inactive states |
-| **Link / Action Text** | `textLink` | `#8B7FFF` | Matches brand purple for interaction clarity |
-| **Critical Text** | `textCritical` | `#FF5E5E` | Red for alerts or invalid inputs |
-
-### Usage Example
-```cpp
-NUIColor mainText = themeManager.getColor("textPrimary");
-NUIColor label = themeManager.getColor("textSecondary");
-NUIColor link = themeManager.getColor("textLink");
-```
-
----
-
-## 🖱️ 4. Interactive Elements
-
-Pre-configured colors for buttons, toggles, inputs, and sliders.
-
-### Buttons
-
-| State | Color | Hex |
-|-------|-------|-----|
-| **Default BG** | `buttonBgDefault` | `#242428` |
-| **Hover BG** | `buttonBgHover` | `#2e2e33` |
-| **Active BG** | `buttonBgActive` | `#8B7FFF` |
-| **Default Text** | `buttonTextDefault` | `#E5E5E8` |
-| **Active Text** | `buttonTextActive` | `#ffffff` |
-
-### Toggle / Switch
-
-| State | Color | Hex |
-|-------|-------|-----|
-| **Default** | `toggleDefault` | `#3a3a3f` |
-| **Hover** | `toggleHover` | `#4a4a50` |
-| **Active** | `toggleActive` | `#8B7FFF` |
-
-### Input Fields
-
-| State | Color | Hex |
-|-------|-------|-----|
-| **Default BG** | `inputBgDefault` | `#1b1b1c` |
-| **Hover BG** | `inputBgHover` | `#1f1f20` |
-| **Focus Border** | `inputBorderFocus` | `#8B7FFF` |
-
-### Sliders
-
-| Element | Color | Hex |
-|---------|-------|-----|
-| **Track** | `sliderTrack` | `#2a2a2e` |
-| **Handle** | `sliderHandle` | `#8B7FFF` |
-| **Handle Hover** | `sliderHandleHover` | `#A79EFF` |
-| **Handle Pressed** | `sliderHandlePressed` | `#665AD9` |
-
-### Usage Example
-```cpp
-// Button states
-renderer.fillRect(buttonBounds, themeManager.getColor("buttonBgDefault"));
-if (isHovered) {
-    renderer.fillRect(buttonBounds, themeManager.getColor("buttonBgHover"));
-}
-if (isPressed) {
-    renderer.fillRect(buttonBounds, themeManager.getColor("buttonBgActive"));
-}
-
-// Slider
-renderer.fillRect(trackBounds, themeManager.getColor("sliderTrack"));
-renderer.fillCircle(handlePos, handleRadius, themeManager.getColor("sliderHandle"));
-```
-
----
-
-## 🪞 5. Shadows, Borders & Highlights
-
-| Role | Color / Style | Description |
-|------|---------------|-------------|
-| **Border Subtle** | `borderSubtle` `#2c2c2f` | Divider lines, subtle edges |
-| **Border Active** | `borderActive` `#8B7FFF` | Selected or focused panels |
-| **Shadow Low (ambient)** | `shadowM` | `rgba(0, 0, 0, 0.4)` for elevated surfaces |
-| **Shadow High (floating UI)** | `shadowL` | `rgba(0, 0, 0, 0.6)` for modals, dropdowns, tooltips |
-| **Highlight Edge Glow** | `highlightGlow` | `rgba(139, 127, 255, 0.3)` soft glow around active elements |
-
-### Usage Example
-```cpp
-// Borders
-NUIColor subtleBorder = themeManager.getColor("borderSubtle");
-NUIColor activeBorder = themeManager.getColor("borderActive");
-
-// Shadows
-auto ambientShadow = themeManager.getShadow("m");
-auto floatingShadow = themeManager.getShadow("l");
-
-// Highlight glow
-NUIColor glow = themeManager.getColor("highlightGlow");
-```
-
----
-
-## 🌈 6. Functional Colors (Status Feedback)
-
-Make Aestra readable even under heavy interface layers like meters, automation graphs, and waveform views.
-
-| State | Color | Hex | Description |
-|-------|-------|-----|-------------|
-| **Success / OK** | `success` | `#5BD896` | Green accent for confirmation / signal OK |
-| **Warning** | `warning` | `#FFD86B` | Gentle amber for caution |
-| **Error** | `error` | `#FF5E5E` | Vibrant red for danger |
-| **Info** | `info` | `#6BCBFF` | Cyan-blue for system messages |
-
-### Usage Example
-```cpp
-NUIColor successColor = themeManager.getColor("success");
-NUIColor warningColor = themeManager.getColor("warning");
-NUIColor errorColor = themeManager.getColor("error");
-NUIColor infoColor = themeManager.getColor("info");
-```
-
----
-
-## 🧠 7. Environmental Lighting (Optional Shader Layer)
-
-For extra polish, simulate subtle "light falloff":
-
-- **Corners**: darken with a radial gradient (opacity 3–5%)
-- **Center**: slightly lighter tone (`#1f1f20` overlay)
-
-Makes the UI feel like it exists within a physical device.
-
-### Implementation Suggestion
-```cpp
-// Apply subtle vignette effect
-void applyEnvironmentalLighting(NUIRenderer& renderer, const NUIRect& bounds) {
-    // Create radial gradient from center
-    NUIColor centerOverlay(0.122f, 0.122f, 0.125f, 0.03f); // #1f1f20 at 3%
-    NUIColor edgeOverlay(0.0f, 0.0f, 0.0f, 0.05f);         // Black at 5%
-    
-    renderer.fillRadialGradient(bounds, centerOverlay, edgeOverlay);
-}
-```
-
----
-
-## 📋 Quick Reference
-
-### Most Common Colors
+Every color in Aestra has a name, and each theme gives the names their values. Draw with the name, and your component works in every theme.
 
 ```cpp
-// Backgrounds (layered)
-getColor("backgroundPrimary")    // #181819 - Main canvas
-getColor("backgroundSecondary")  // #1e1e1f - Panels
-getColor("surfaceTertiary")      // #242428 - Dialogs
-getColor("surfaceRaised")        // #2c2c31 - Cards
-
-// Accent
-getColor("primary")              // #8B7FFF - Brand purple
-getColor("primaryHover")         // #A79EFF - Hover state
-getColor("primaryPressed")       // #665AD9 - Pressed state
-
-// Text
-getColor("textPrimary")          // #E5E5E8 - Main text
-getColor("textSecondary")        // #A6A6AA - Labels
-getColor("textLink")             // #8B7FFF - Links
-
-// Status
-getColor("success")              // #5BD896 - Green
-getColor("warning")              // #FFD86B - Amber
-getColor("error")                // #FF5E5E - Red
-getColor("info")                 // #6BCBFF - Cyan
+auto& theme = AestraUI::NUIThemeManager::getInstance();
+renderer.fillRect(bounds, theme.getColor("backgroundSecondary"));
 ```
 
----
+## The themes
 
-## 🎯 Design Principles
+There are five, and each comes in dark, light and high contrast: Ink, Ember, Obsidian Moss, Solace and Monolith. Monolith dark is the default in the app.
 
-1. **Layered Hierarchy**: Use the 4-tier background system to create depth
-2. **Sparing Accent Use**: Purple should highlight, not dominate
-3. **High Contrast Text**: Always use `textPrimary` for important content
-4. **Consistent Interactions**: Use pre-defined button/toggle/input colors
-5. **Clear Status**: Functional colors should be immediately recognizable
-6. **Subtle Shadows**: Ambient shadows for depth, floating shadows for modals
-7. **Glow for Focus**: Use `highlightGlow` sparingly for active elements
+Their values are in `AestraUI/Core/NUIKitThemes.inc`. Don't edit that file by hand: `tools/theme/gen_kit_themes.py` writes it from the theme kit, where colors are designed and checked for contrast. This page leaves the values out, because they change and the names don't.
 
----
+## The names
 
-## 🔄 Migration from Old Theme
+**Surfaces**, from the back to the front:
 
-If you're updating existing code:
+| Name | Where |
+| --- | --- |
+| `backgroundPrimary` | The bed behind everything |
+| `backgroundSecondary` | Panels and cards |
+| `surfaceTertiary` | Dialogs, menus and controls |
+| `surfaceRaised` | Something lifted above a panel |
 
-```cpp
-// Old
-theme.background  // Was #1e1e1f
+**Accent and selection.** The accent means one of three things: this is selected, this is the playhead, or this is text to act on.
 
-// New - Choose appropriate layer
-theme.backgroundPrimary    // #181819 - Main canvas
-theme.backgroundSecondary  // #1e1e1f - Panels (matches old)
-theme.surfaceTertiary      // #242428 - Dialogs
-theme.surfaceRaised        // #2c2c31 - Cards
-```
+| Name | Where |
+| --- | --- |
+| `primary`, `primaryHover`, `primaryPressed` | The main button, and its states |
+| `selected`, `selectedText` | A selected item and the text on it |
+| `selectionFill`, `selectionTint`, `selectionEdge` | Inside, behind and around a selection |
+| `hoverSelected` | A selected item under the pointer |
+| `accentText` | Accent-colored text |
+| `playhead` | The playhead |
 
-The old `background` and `surface` properties still work for backward compatibility but map to the new layered system.
+**Text:** `textPrimary`, `textSecondary`, `textMuted`, `textDisabled`, `textLink`, `textCritical`, and `textOnPrimary` for text on the accent.
+
+**Lines:** `borderSubtle`, `borderStrong`, `borderActive`, `divider` and `focusRing`.
+
+**Any control:** `hover` and `pressed`.
+
+**What a track is doing:** `armed`, `recording`, `muted`, `soloed` and `bypassed`. These are separate from selection, so a muted track and a selected one never look alike.
+
+**Messages:** `success`, `warning`, `error` and `info`.
+
+The full list is in `NUIThemeProperties` (`AestraUI/Core/NUIThemeSystem.h`). The hex values in its comments are from an older theme.
+
+## Rules
+
+- **Never write a color value in a component.** Add a name if none fits.
+- **Don't tint the accent yourself.** `getColor("primary").withAlpha(0.2f)` ignores what the theme chose for a selection. Use the selection names. `SelectionTokenGuardTest` fails when a file does this.
+- **Look at it in a light and a high contrast theme too,** not only in the dark one.
+
+## Trying a change
+
+[Previewing a theme](../../developer/ui-theme-preview.md) shows how to see a color in the real app, without changing any code.
