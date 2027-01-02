@@ -35,6 +35,8 @@ AestraUI::NUIColor identityFromARGB(uint32_t argb) {
 }
 
 AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane) {
+    if (const auto* track = trackManager && lane.soundUnit != 0 ? trackManager->getTrack(lane.trackId) : nullptr) // a sound wears its track's colour
+        if (const auto* head = trackManager->getPlaylistModel().getLane(track->primaryLaneId()); head && head->soundUnit == 0) return laneIdentity(trackManager, *head);
     if (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) return identityFromARGB(lane.colorRGBA);
     // The channel's slot is its position in the mixer, as the strips and the Arsenal's route chips count it.
     int channelIndex = -1;

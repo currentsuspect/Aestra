@@ -6,6 +6,7 @@
 #include "Models/TrackManager.h"
 #include "Plugin/PluginManager.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -86,7 +87,11 @@ public:
         int insertAt = -1;
         for (const auto& laneId : source.laneIds) insertAt = std::max(insertAt, pl.getLaneIndex(laneId));
         std::vector<PlaylistLaneID> newLanes;
-        for (const auto& laneId : source.laneIds) {
+        // The copy plays what was heard but picks no takes, so the lane of the picked takes leads it: a sound's lane
+        // follows its track's M, and the takes under it are muted.
+        std::vector<PlaylistLaneID> order = source.laneIds;
+        std::stable_partition(order.begin(), order.end(), [&](const PlaylistLaneID& id) { return id == source.compLaneId; });
+        for (const auto& laneId : order) {
             const auto* lane = pl.getLane(laneId);
             if (!lane) continue;
             const PlaylistLane srcLane = *lane;
@@ -95,6 +100,7 @@ public:
                 dst->volume = srcLane.volume;
                 dst->pan = srcLane.pan;
                 dst->muted = srcLane.muted;
+                dst->soundUnit = srcLane.soundUnit;
                 dst->colorRGBA = srcLane.colorRGBA;
                 dst->automationCurves = srcLane.automationCurves;
                 for (auto& curve : dst->automationCurves)

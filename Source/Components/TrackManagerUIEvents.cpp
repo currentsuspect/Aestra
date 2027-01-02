@@ -639,6 +639,7 @@ bool TrackManagerUI::beginGridMarquee(const AestraUI::NUIMouseEvent& event) {
     if (!bandTool || !event.pressed || event.button != AestraUI::NUIMouseButton::Left) {
         return false;
     }
+    if (newPatternOnDoubleClick(event)) return true;
     // Only a plain press replaces: Shift/Ctrl drag adds to or toggles what is already selected.
     const bool toggleModifier =
         (event.modifiers & AestraUI::NUIModifiers::Ctrl) || (event.modifiers & AestraUI::NUIModifiers::Super);

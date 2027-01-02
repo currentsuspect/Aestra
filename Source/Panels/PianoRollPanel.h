@@ -12,8 +12,12 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUIButton.h"
 #include "Models/PatternSource.h"
+#include "Models/ClipInstance.h"
+#include "Commands/NoteDiff.h"
 #include <memory>
 #include <functional>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -55,6 +59,7 @@ public:
      * @brief Persist the currently edited notes back to the pattern manager.
      */
     void savePattern();
+    std::pair<ClipInstanceID, double> clipEndAfter(const NoteDiffResult& diff, double newLengthBeats);
     /**
      * @brief Set the default unit assigned to newly created notes.
      * @param unitId Unit identifier used for new note creation.
@@ -214,6 +219,12 @@ private:
     std::function<void(UnitID)> m_onEditingUnitChanged;
     std::function<void(PatternID)> m_onPatternChosen;
     double m_patternDurationBeats{8.0};
+    /// For each clip a note made longer: the ends the roll gave it, and where it ended before. An end stays known, so an
+    /// undo that brings one back, or work on another clip in between, does not make the clip look untouched.
+    struct GrownEnd {
+        double to = 0.0, from = 0.0;
+    };
+    std::unordered_map<ClipInstanceID, std::vector<GrownEnd>> m_grownClips;
 
     // Undo/redo support
     std::vector<MidiNote> m_notesBeforeEdit; // Captured state before user edits

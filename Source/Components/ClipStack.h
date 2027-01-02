@@ -90,11 +90,18 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
     std::vector<size_t> byStart(order.size());
     std::iota(byStart.begin(), byStart.end(), size_t{0});
     std::stable_sort(byStart.begin(), byStart.end(), [&](size_t a, size_t b) { return order[a]->startBeat < order[b]->startBeat; });
+    // In this order a clip meets only the earlier ones that still go on and the next few that start with it, so a lane
+    // whose clips lie side by side costs one pass.
+    std::vector<size_t> going;
     for (size_t i = 0; i < order.size(); ++i) {
         const ClipInstance& top = *order[i];
+        going.erase(std::remove_if(going.begin(), going.end(), [&](size_t j) { return order[j]->endBeat() <= top.startBeat; }), going.end());
+        std::vector<size_t> near = going;
+        for (size_t j = i; j < order.size() && order[j]->startBeat <= top.startBeat + 2.0 * kNearBeats; ++j) near.push_back(j);
+        going.push_back(i);
         std::vector<size_t> group;
         bool hidden = false; // one that starts with it lies on it and speaks for both
-        for (size_t j = 0; j < order.size(); ++j) {
+        for (const size_t j : near) {
             const ClipInstance& other = *order[j];
             if (j != i && !stacked(top, other)) continue;
             hidden = hidden || (j > i && startTogether(top, other));
@@ -108,7 +115,7 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
         double cover = top.startBeat - 1.0e9;
         double edge = top.startBeat;
         size_t g = group.size();
-        for (size_t j = order.size(); j-- > 0 && g > 0;) {
+        for (size_t j = group.back() + 1; j-- > 0 && g > 0;) {
             const ClipInstance& under = *order[j];
             if (group[g - 1] == j) {
                 --g;
@@ -126,7 +133,8 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
             // On top itself: at the right end of the first part of it that shows and has the room. The clips above it are
             // taken in the order they start, so `hiddenTo` only ever grows.
             double hiddenTo = top.startBeat;
-            size_t next = 0; // in byStart: the first not yet counted in hiddenTo
+            const auto from = std::lower_bound(byStart.begin(), byStart.end(), top.startBeat - 2.0 * kNearBeats, [&](size_t a, double beat) { return order[a]->startBeat < beat; });
+            size_t next = static_cast<size_t>(from - byStart.begin()); // in byStart: the first not yet counted in hiddenTo
             bool alone = true;
             const auto showsBefore = [&](double end) {
                 for (; next < byStart.size() && order[byStart[next]]->startBeat < end; ++next)
@@ -137,7 +145,8 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
                 mark.carrier = top.id;
                 mark.endBeat = end;
             };
-            for (const size_t j : byStart) {
+            for (auto it = from; it != byStart.end(); ++it) {
+                const size_t j = *it;
                 const double start = order[j]->startBeat;
                 if (start >= top.endBeat() || hiddenTo > top.endBeat()) break;
                 if (j <= i || start <= top.startBeat) continue;

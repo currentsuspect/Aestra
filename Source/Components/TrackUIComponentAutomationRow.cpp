@@ -271,6 +271,12 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
     int editedIndex = automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget);
     if (editedIndex < 0 && !m_automationTargetChosen && !lane->automationCurves.empty()) editedIndex = 0;
     renderAutomationClips(renderer, bounds, gridStartX, editedIndex);
+    if (editedIndex < 0) { // no curve until the first point: a faint line where the control stands, as the header says
+        const double now = knobValueNow(*m_trackManager, m_editedAutomationTarget)
+                               .value_or(makeAutomationCurve(m_editedAutomationTarget).getDefaultValue());
+        const float y = automationYOfValue(m_editedAutomationTarget.target, now, gridArea.y, gridArea.height);
+        renderer.drawLine({gridArea.x, y}, {gridArea.right(), y}, 1.5f, ink.withAlpha(0.55f));
+    }
     for (size_t ci = 0; ci < lane->automationCurves.size(); ++ci) {
         const auto& curve = lane->automationCurves[ci];
         if (!curve.isVisible()) continue;

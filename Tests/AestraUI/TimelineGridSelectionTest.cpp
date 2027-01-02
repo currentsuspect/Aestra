@@ -936,9 +936,79 @@ void testAHighlightCutShortLeavesNothingBehind() {
     f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(44.0), f.body()));
 }
 
+// Owner, 29 Dec 2026: start an idea on the timeline, without going through the Arsenal first.
+void testADoubleClickOnEmptyGridAsksForAPattern() {
+    struct Ask {
+        PlaylistLaneID lane;
+        double start, length;
+    };
+    const auto fixture = [](std::vector<Ask>& asked) {
+        auto f = std::make_unique<ClipFixture>();
+        f->ui->setOnNewPattern([&asked](PlaylistLaneID lane, double start, double length) { asked.push_back({lane, start, length}); });
+        return f;
+    };
+    const auto click = [](ClipFixture& f, double beat, float y, AestraUI::NUIModifiers mods = AestraUI::NUIModifiers::None) {
+        f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, f.xAt(beat), y, mods));
+        f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Up, AestraUI::NUIMouseButton::Left, f.xAt(beat), y, mods));
+    };
+    const auto is = [](const std::vector<Ask>& asked, PlaylistLaneID lane, double start, double length) {
+        return asked.size() == 1 && asked[0].lane == lane && std::abs(asked[0].start - start) < 0.01 && std::abs(asked[0].length - length) < 0.01;
+    };
+    {
+        std::vector<Ask> asked;
+        const auto f = fixture(asked);
+        click(*f, 37.5, f->body());
+        check(asked.empty(), "one click makes nothing");
+        click(*f, 37.5, f->body());
+        check(is(asked, f->lane, 36.0, 4.0), "a double-click makes the bar that was clicked, on that track");
+        check(!f->ui->isMarqueeActive(), "and starts no selection box");
+    }
+    {
+        std::vector<Ask> asked;
+        const auto f = fixture(asked);
+        f->drag(36.1, 43.9, f->body());
+        const auto [from, to] = f->ui->getSelectionBeatRange();
+        check(f->ui->isGridHighlight() && to - from > 4.5, "more than a bar is lit (so the next check is not vacuous)");
+        click(*f, 41.0, f->body());
+        click(*f, 41.0, f->body());
+        check(is(asked, f->lane, from, to - from), "inside a highlight it is the size of the highlight");
+        asked.clear();
+        f->drag(36.1, 43.9, f->body());
+        const float otherY = f->otherClip.y + f->otherClip.height * 0.7f;
+        click(*f, 41.0, otherY);
+        click(*f, 41.0, otherY);
+        check(is(asked, f->other, 40.0, 4.0), "on a track that is not lit it is a bar");
+    }
+    {
+        std::vector<Ask> asked;
+        const auto f = fixture(asked);
+        auto& playlist = f->trackManager->getPlaylistModel();
+        playlist.addClipFromPattern(f->lane, playlist.getLane(f->lane)->clips[0].patternId, 34.0, 1.0);
+        f->ui->refreshTracks();
+        f->paint();
+        click(*f, 33.0, f->body());
+        click(*f, 33.0, f->body());
+        check(is(asked, f->lane, 32.0, 2.0), "it stops where the next clip starts, never on top of it");
+    }
+    {
+        std::vector<Ask> asked;
+        const auto f = fixture(asked);
+        click(*f, 37.5, f->body(), AestraUI::NUIModifiers::Shift);
+        click(*f, 37.5, f->body(), AestraUI::NUIModifiers::Shift);
+        click(*f, 8.0, f->body());
+        click(*f, 8.0, f->body());
+        check(asked.empty(), "Shift, and a double-click on a clip, make no pattern");
+        f->ui->setCurrentTool(PlaylistTool::Erase);
+        click(*f, 37.5, f->body());
+        click(*f, 37.5, f->body());
+        check(asked.empty(), "nor does another tool");
+    }
+}
+
 } // namespace
 
 int main() {
+    testADoubleClickOnEmptyGridAsksForAPattern();
     testEscEndsDrawsBox();
     testEraseChosenWhileTheRubberIsHeld();
     testTimeEditsAreHeardWhilePlaying();

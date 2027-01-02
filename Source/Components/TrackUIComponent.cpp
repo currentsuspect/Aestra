@@ -313,10 +313,9 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
                 auto cmd = std::make_shared<Aestra::Audio::MakeClipPatternUniqueCommand>(*m_trackManager, clipId);
                 m_trackManager->getCommandHistory().pushAndExecute(cmd);
                 repaint();
-                if (m_onCacheInvalidationCallback) {
-                    m_onCacheInvalidationCallback();
-                }
+                if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
             });
+            if (pattern->isMidi()) parentManager->addSplitBySoundItems(*m_clipRoutingMenu, pattern->id);
         }
     }
 
@@ -1567,9 +1566,9 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
 
     // Render Clips (Heavy part)
     m_allClipBounds.clear();
-    m_clipMenuGlyphRects.clear();
-    // Use stored modId for caching check if needed later, but here we just draw
+    m_clipMenuGlyphRects.clear(); m_splitClips.clear();
     if (m_isAutomationRow || !lane) return; // V82-T1: automation rows draw a curve; no lane: removed before a rebuild (#994)
+    drawSplitClips(renderer, bounds, controlAreaWidth); // under the row's own clips, which get the presses
     for (const ClipInstance* clip : orderClips(lane->clips)) {
         drawClipAtPosition(renderer, *clip, bounds, controlAreaWidth);
     }
@@ -1594,7 +1593,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
     // Apply overlay for muted/solo state (Grid Area Only)
     if (m_isPrimaryForLane) {
         const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
-        const bool soloSuppressed = m_anyPlaylistLaneSoloed && lane && !lane->solo;
+        const bool soloSuppressed = m_anyPlaylistLaneSoloed && lane && !m_trackManager->getPlaylistModel().isLaneSoloed(m_laneId);
 
         AestraUI::NUIRect gridArea(
             bounds.x + controlAreaWidth,
@@ -1612,7 +1611,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
         // will not be heard, and that belongs where its clips are.
         float dimAlpha = 0.0f;
         if (soloSuppressed) dimAlpha = std::max(dimAlpha, 0.28f);
-        if (lane && lane->muted && !silencedByComp()) dimAlpha = std::max(dimAlpha, 0.40f);
+        if (lane && m_trackManager->getPlaylistModel().isLaneMuted(m_laneId) && !silencedByComp()) dimAlpha = std::max(dimAlpha, 0.40f);
 
         if (dimAlpha > 0.0f) {
             // Silent means receding. On a light theme that is fading into the bed: black over it made a grey slab.
@@ -1662,7 +1661,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
 
     // Apply highlight overlay (Selection / Solo / Mute)
     if (lane) {
-        const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
+        const bool soloSuppressed = m_anyPlaylistLaneSoloed && !m_trackManager->getPlaylistModel().isLaneSoloed(m_laneId);
 
         if (m_selected) { // the highlight stays one colour; the keys say muted or soloed
         } else if (lane->muted && !silencedByComp()) {
@@ -2604,6 +2603,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
 
     
+    if (event.pressed && isInsideBounds && pressSplitClip(event)) return true; // the split sounds, shown on their track's row
     // PRIORITY 4: Handle clip manipulation in the grid/playlist area only (mouse press)
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && isInsideBounds) {
         // Position relative to local component origin

@@ -80,22 +80,24 @@ void TrackManagerUI::startInstantClipDrag(TrackUIComponent* trackComp, ClipInsta
     // Dragging one clip of a multi-selection drags the whole selection: remember where each one started.
     m_groupDrag.clear();
     m_pendingGroupCollapse = ClipInstanceID{}; // a drag began, so the press is not a plain click any more
-    if (m_clipSelection.size() > 1 && m_clipSelection.contains(clipId)) {
+    // Dragged by its picture on the track's own row: the split sounds move in time together and keep their lanes.
+    const bool bySplitClip = trackComp->getLaneId() != m_clipOriginalLaneId;
+    if ((m_clipSelection.size() > 1 || bySplitClip) && m_clipSelection.contains(clipId)) {
         m_clipSelection.forEachClip([&](const ClipInstanceID& id) {
             if (const auto* member = playlist.getClip(id)) {
                 GroupDragEntry entry;
                 entry.id = id;
                 entry.startBeat = member->startBeat;
                 entry.lane = playlist.findClipLane(id);
-                entry.laneIndex = laneIndexOf(entry.lane);
+                entry.laneIndex = bySplitClip ? -1 : laneIndexOf(entry.lane);
                 m_groupDrag.push_back(entry);
             }
         });
-        if (m_groupDrag.size() < 2) {
+        if (m_groupDrag.size() < 2 && !bySplitClip) {
             m_groupDrag.clear();
         }
         m_groupDragAnchorStart = clip->startBeat;
-        m_groupDragAnchorLaneIndex = laneIndexOf(m_clipOriginalLaneId);
+        m_groupDragAnchorLaneIndex = bySplitClip ? -1 : laneIndexOf(m_clipOriginalLaneId);
     }
 
     {
@@ -786,8 +788,8 @@ void TrackManagerUI::pasteClipboardBlock() {
     auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Paste Clips");
     std::vector<ClipInstanceID> newIds;
     for (const auto& entry : m_clipboardBlock) {
-        if (laneIndexOf(entry.lane) < 0)
-            continue; // its lane is gone
+        if (!playlist.getLane(entry.lane))
+            continue; // its lane is gone; one folded away is still there
         ClipInstance pasted = entry.clip;
         pasted.id = ClipInstanceID::generate();
         pasted.startBeat = std::max(0.0, entry.clip.startBeat + shift);

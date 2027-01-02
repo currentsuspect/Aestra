@@ -572,7 +572,7 @@ void AestraContent::setupTrackManagerUI() {
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
         [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
-    m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
+    m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); }); m_trackManagerUI->setOnNewPattern([this](PlaylistLaneID lane, double start, double length) { newPatternInTimeline(lane, start, length); });
     m_trackManagerUI->setLetterKeysTaken([this]() { return m_musicalTyping.isEnabled() || (m_pianoRollPanel && m_pianoRollPanel->isVisible()); }); // S, O are notes then
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
@@ -1063,8 +1063,7 @@ void AestraContent::setupPianoRollPanel() {
     m_pianoRollPanel->setOnPatternEdited([this](PatternID patternId) {
         // Keep-length samplers render new pitches ahead of playback (non-blocking).
         if (m_trackManager) m_trackManager->prewarmSamplerKeepLength(false);
-        // Pattern already saved by PianoRollPanel before firing this callback.
-        // Refresh every surface that can render the same pattern.
+        // Saved already: refresh every surface that can render the same pattern.
         if (m_sequencerPanel) {
             m_sequencerPanel->refreshUnits();
         }
@@ -1076,6 +1075,7 @@ void AestraContent::setupPianoRollPanel() {
             m_trackManagerUI->refreshTracks();
             m_trackManagerUI->invalidateCache();
         }
+        if (m_trackManager) m_trackManager->refreshTimelinePatternInstances(); // the edit may have made its clip longer
         if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         updatePatternLoopLength(patternId);
     });
@@ -1455,9 +1455,8 @@ void AestraContent::setupArsenalPanels() {
         updatePatternLoopLength(patternId);
     });
     m_sequencerPanel->setOnActivePatternChanged([this](PatternID patternId) {
-        if (!patternId.isValid()) {
-            return;
-        }
+        if (!patternId.isValid()) return;
+        closeRollOfGonePattern();
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
         if (m_patternBrowser) {
             m_patternBrowser->refreshPatterns();
@@ -2187,11 +2186,9 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         if (m_audioClipEditorPanel) m_audioClipEditorPanel->notePointerPress(event.position); // its keys (CE-2)
     }
 
-    // Any left-press outside the file-browser search box dismisses its caret.
-    // The browser's own outside-click blur only fires when the event reaches
-    // the browser, but a press in another panel is consumed by that panel
-    // first — so drop search focus here, before routing, where every press is
-    // visible regardless of which sibling ends up handling it.
+    // Another panel consumes the press or the move that leaves the browser, so it is told here, before routing: a
+    // press outside the search box dismisses its caret, a pointer gone elsewhere takes the lit row and the hand along.
+    if (m_fileBrowser && !event.cursorCaptured) m_fileBrowser->notePointer(event.position);
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && m_fileBrowser) {
         m_fileBrowser->blurSearchIfPressOutside(event.position);
     }
@@ -2334,8 +2331,8 @@ void AestraContent::setViewOpen(Audio::ViewType view, bool open) {
             m_viewState.pianoRollOpen = open;
             if (m_pianoRollPanel) {
                 m_pianoRollPanel->setVisible(open);
-                if (open)
-                    m_pianoRollPanel->bringToFrontPriority();
+                if (open) m_pianoRollPanel->bringToFrontPriority();
+                else if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Arrow); // its pencil goes with it
             }
             changed = true;
         }
@@ -4462,8 +4459,8 @@ void AestraContent::refreshAfterHistoryChange() {
     }
     if (m_mixerPanel)
         m_mixerPanel->refreshChannels();
-    if (m_sequencerPanel)
-        m_sequencerPanel->refreshUnits();
+    closeRollOfGonePattern(); // first: with no pattern left the Arsenal has none to change to, and says nothing
+    if (m_sequencerPanel) m_sequencerPanel->refreshUnits();
     m_trackManager->markModified();
     // Undo/redo of clip ops changes the timeline: audio clips play from the
     // graph snapshot, pattern clips from the scheduler set taken at play().
