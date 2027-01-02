@@ -302,9 +302,11 @@ void soundsNextToPickedTakes() {
     const auto take = s.tm.getPlaylistModel().createLane("Take 1");
     s.tm.attachLaneToTrack(s.track, take);
     s.place(s.pattern("Other", other), 16.0, take);
-    s.tm.getCommandHistory().pushAndExecute(std::make_shared<SetCompRangeCommand>(s.tm, s.track, 16.0, 20.0, take));
+    s.place(s.drums, 20.0, take); // and in the picked take
+    s.tm.getCommandHistory().pushAndExecute(std::make_shared<SetCompRangeCommand>(s.tm, s.track, 16.0, 24.0, take));
     const auto before = s.heard();
-    splitBySound(s.tm, s.drums);
+    check(before.size() == 40, "premise: the split, the pasted and the picked drums all play");
+    check(splitBySound(s.tm, s.drums).isValid(), "premise: it is split");
     check(s.heard() == before, "a clip on a sound's lane plays on when its track has picked takes");
 }
 
@@ -329,6 +331,7 @@ void lanesThatGoAndComeBack() {
 
     history.pushAndExecute(std::make_shared<DeleteLaneCommand>(s.tm, s.lane));
     check(playlist.getLane(s.lane) != nullptr, "the track's own row stays while it has sounds under it");
+    if (!playlist.getLane(s.lane)) return;
     playlist.getLane(s.lane)->muted = true;
     check(s.heard().empty(), "so M on the track still covers them");
     playlist.getLane(s.lane)->muted = false;
