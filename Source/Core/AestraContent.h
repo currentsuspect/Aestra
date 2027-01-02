@@ -371,6 +371,8 @@ public:
     void wirePluginPresets(); ///< AestraContentPresets.cpp: the preset bar's track name and undo (FD-72)
     void wirePanelMode(const std::shared_ptr<Aestra::Audio::WindowPanel>& panel, Aestra::Audio::ViewType view);
     void showPanelMenu(Aestra::Audio::ViewType view, const AestraUI::NUIPoint& at);
+    void closeRollOfGonePattern(); ///< AestraContentPlacement.cpp: undoing a new pattern goes back to the timeline
+    void newPatternInTimeline(Aestra::Audio::PlaylistLaneID lane, double startBeat, double lengthBeats); ///< AestraContentPlacement.cpp: a double-click on empty grid
     void placePatternInTimeline(Aestra::Audio::PatternID pattern); ///< AestraContentPlacement.cpp: the Arsenal's "Place in timeline"
     void noteOutsidePress(Aestra::Audio::ViewType view);  ///< a contextual panel saw a press outside it
     void closeContextualPanels();                         ///< runs a frame later, once the press has been handled

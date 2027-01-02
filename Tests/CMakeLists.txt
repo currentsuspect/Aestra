@@ -3545,6 +3545,13 @@ target_include_directories(TimelineClipGeometryTest PRIVATE
 add_test(NAME TimelineClipGeometryTest COMMAND TimelineClipGeometryTest)
 set_tests_properties(TimelineClipGeometryTest PROPERTIES LABELS "ui;timeline;geometry;regression;contract:application")
 
+# A double-click on empty grid: where the new pattern fits, its sound, undo.
+add_executable(NewPatternClipTest Commands/NewPatternClipTest.cpp)
+target_link_libraries(NewPatternClipTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(NewPatternClipTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME NewPatternClipTest COMMAND NewPatternClipTest)
+set_tests_properties(NewPatternClipTest PROPERTIES LABELS "unit;pattern;undo;contract:core")
+
 # The chain (shared pattern) and the number (clips on top of each other) on a clip's name strip.
 add_executable(ClipStackTest AestraUI/ClipStackTest.cpp)
 target_link_libraries(ClipStackTest PRIVATE AestraAudioCore AestraCore)
@@ -3554,6 +3561,16 @@ target_include_directories(ClipStackTest PRIVATE
 )
 add_test(NAME ClipStackTest COMMAND ClipStackTest)
 set_tests_properties(ClipStackTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
+
+# The Patterns list: ideas, versions, copies and the pieces cutting leaves (PatternIdeas.h).
+add_executable(PatternIdeasTest AestraUI/PatternIdeasTest.cpp)
+target_link_libraries(PatternIdeasTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(PatternIdeasTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+)
+add_test(NAME PatternIdeasTest COMMAND PatternIdeasTest)
+set_tests_properties(PatternIdeasTest PROPERTIES LABELS "ui;patterns;regression;contract:application")
 
 # FD-50 board 8: the track header's second line (what plays the track, where it goes).
 add_executable(TrackHeaderTextTest AestraUI/TrackHeaderTextTest.cpp)
@@ -4101,6 +4118,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(PanelResizeLayoutTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(PanelResizeLayoutTest PRIVATE
@@ -4169,6 +4187,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ClipEditorPanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ClipEditorPanelTest PRIVATE
@@ -4221,6 +4240,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalDropOrderTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalDropOrderTest PRIVATE
@@ -4259,6 +4279,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalKitOfferRefreshTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalKitOfferRefreshTest PRIVATE
@@ -4298,6 +4319,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanelList.cpp
     )
     target_link_libraries(ArsenalSelectionClearTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(ArsenalSelectionClearTest PRIVATE
