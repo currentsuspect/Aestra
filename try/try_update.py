@@ -79,13 +79,11 @@ def scenario(title, start):
     for log in sorted(logs.glob('aestra-*.log'))[-2:]:
         say('==', log.name); say('\n'.join(l for l in log.read_text(errors='replace').splitlines() if 'pdate' in l or 'Build' in l or 'ERROR' in l)[:2500])
 
-scenario('1. started from the Start menu, as testers do', lambda: os.startfile(str(lnk)))
-scenario('2. the same, but Aestra was started in another folder', lambda: subprocess.Popen([str(app / 'Aestra.exe')], cwd=os.environ['USERPROFILE']))
-kill()
+subprocess.run([glob.glob('old/**/*setup.exe', recursive=True)[0], '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], check=True)
 say('\n=== 3. the updater copied alone, as the app does, on a PC without the Visual C++ runtime')
 up = Path(os.environ['RUNNER_TEMP']) / 'alone'; up.mkdir(); shutil.copy(app / 'AestraUpdater.exe', up)
 sysdir = Path(os.environ['WINDIR']) / 'System32'
-run = lambda cwd: hex(subprocess.run([str(up / 'AestraUpdater.exe')], cwd=cwd, timeout=60).returncode & 0xffffffff)
+run = lambda cwd: hex(subprocess.run([str(up / 'AestraUpdater.exe')], cwd=cwd, timeout=60, env={'SystemRoot': os.environ['WINDIR'], 'PATH': str(sysdir)}).returncode & 0xffffffff)
 ctypes.windll.kernel32.SetErrorMode(0x8003)
 say('with the runtime: exit', run(up), '(0x40 = it ran and asked for its arguments)')
 moved = []
