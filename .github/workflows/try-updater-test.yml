@@ -1,0 +1,38 @@
+name: Try the updater test on Windows
+
+# Throwaway check on a test branch, not for merging: the new updater test against develop's updater, then the fixed one.
+on:
+  push:
+    branches: ['test/windows-updater-red-green']
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with: { submodules: false, persist-credentials: false, fetch-depth: 50 }
+      - name: libsodium
+        shell: pwsh
+        run: |
+          git clone -q https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+          git -C "$env:RUNNER_TEMP\vcpkg" checkout -q --force 52f5569a8e867859fac967c1e3f10ca0a8a3cc39
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install libsodium:x64-windows
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - name: develop's updater, then the fixed one
+        shell: pwsh
+        run: |
+          function Go($what) {
+            cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_CI=ON -DAESTRA_ENABLE_IPO=OFF -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP\vcpkg\scripts\buildsystems\vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows | Select-Object -Last 2
+            cmake --build build --target AestraUpdater SecUpdaterStandIn SecUpdaterApply SecUpdateInstall | Select-Object -Last 15
+            if ($LASTEXITCODE -ne 0) { throw "build failed" }
+            Write-Output "=== $what"
+            ctest --test-dir build -R "^(SecUpdaterEndToEnd|SecUpdaterApply|SecUpdateInstall)$" -V | Select-String -NotMatch "^(UpdateCTest|test \d|Test command|Working Dir|Test timeout)"
+          }
+          git checkout d1524e8567e717e4053575b666f3270ce13a8619~1 -- AestraLicense/src/UpdateInstall.cpp
+          Go "BEFORE THE TAR FIX"
+          git checkout HEAD -- AestraLicense/src/UpdateInstall.cpp
+          Go "FIXED UPDATER"
+          exit $LASTEXITCODE
