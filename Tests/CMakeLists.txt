@@ -3555,7 +3555,7 @@ set_tests_properties(NewPatternClipTest PROPERTIES LABELS "unit;pattern;undo;con
 # The chain (shared pattern) and the number (clips on top of each other) on a clip's name strip.
 add_executable(SplitBySoundTest AestraAudio/SplitBySoundTest.cpp)
 target_link_libraries(SplitBySoundTest PRIVATE AestraAudioCore AestraCore)
-target_include_directories(SplitBySoundTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_include_directories(SplitBySoundTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Components ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
 add_test(NAME SplitBySoundTest COMMAND SplitBySoundTest)
 set_tests_properties(SplitBySoundTest PROPERTIES LABELS "audio;timeline;regression;contract:application")
 

@@ -109,9 +109,11 @@ inline std::vector<uint64_t> otherVersions(const std::vector<std::shared_ptr<Pat
     const auto self = byId.find(id.value);
     if (self == byId.end()) return out;
     const uint64_t root = first(id.value);
-    const std::string name = baseName(self->second->name, names);
+    // By the name of what each came from: a renamed copy belongs with the original's versions, as in ideas().
+    const auto idea = [&](uint64_t at) { return baseName(byId.at(at)->name, names); };
+    const std::string name = idea(root);
     for (const auto& [other, pattern] : byId)
-        if (other != id.value && pattern->isMidi() && (first(other) == root || (!isPlainName(name) && baseName(pattern->name, names) == name)))
+        if (other != id.value && pattern->isMidi() && (first(other) == root || (!isPlainName(name) && idea(first(other)) == name)))
             out.push_back(other);
     return out;
 }

@@ -1,9 +1,12 @@
 // © 2027 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // Split by sound (SplitBySound.h): what plays must not change, one undo takes it back, and the track's M and S cover it.
+#include "Commands/DeleteLaneCommand.h"
 #include "Commands/DuplicateTrackCommand.h"
+#include "Commands/MoveClipToNewLane.h"
 #include "Commands/RecordTakeInPlace.h"
 #include "Commands/SetCompRangeCommand.h"
 #include "Commands/SplitBySound.h"
+#include "SplitGroups.h"
 
 #include <algorithm>
 #include <iostream>
@@ -265,6 +268,114 @@ void recordingStaysOut() {
     const auto slot = findReusableTakeLane(s.tm.getPlaylistModel(), *s.tm.getTrack(s.track), take, s.lane);
     check(!slot.isValid(), "a recording never lands in a sound's lane, however empty");
 }
+
+PlaylistLane* laneOf(Song& s, UnitID unit) {
+    for (const auto& id : s.tm.getTrack(s.track)->laneIds)
+        if (auto* lane = s.tm.getPlaylistModel().getLane(id); lane && lane->soundUnit == unit) return lane;
+    return nullptr;
+}
+
+// A lane is shared only when the clip that comes to it plays, or stays silent, as it did.
+void sharedLanesKeepTheirFlags() {
+    for (const bool solo : {false, true}) {
+        Song s;
+        s.place(s.drums, 0.0);
+        splitBySound(s.tm, s.drums);
+        (solo ? laneOf(s, s.hat)->solo : laneOf(s, s.hat)->muted) = true;
+        MidiPayload fill;
+        fill.notes = {Song::note(s.kick, 0.0), Song::note(s.hat, 3.0)};
+        const PatternID second = s.pattern("Fill", fill);
+        s.place(second, 8.0);
+        const auto before = s.heard();
+        splitBySound(s.tm, second);
+        check(s.heard() == before, solo ? "a soloed sound's lane exposes no new clip" : "a muted sound's lane swallows no new clip");
+    }
+}
+
+void soundsNextToPickedTakes() {
+    Song s;
+    MidiPayload other;
+    other.notes = {Song::note(s.clap, 0.0)};
+    s.place(s.drums, 0.0);
+    splitBySound(s.tm, s.drums);
+    s.place(s.drums, 8.0, laneOf(s, s.hat)->id); // the whole pattern, pasted on a sound's lane
+    const auto take = s.tm.getPlaylistModel().createLane("Take 1");
+    s.tm.attachLaneToTrack(s.track, take);
+    s.place(s.pattern("Other", other), 16.0, take);
+    s.tm.getCommandHistory().pushAndExecute(std::make_shared<SetCompRangeCommand>(s.tm, s.track, 16.0, 20.0, take));
+    const auto before = s.heard();
+    splitBySound(s.tm, s.drums);
+    check(s.heard() == before, "a clip on a sound's lane plays on when its track has picked takes");
+}
+
+void lanesThatGoAndComeBack() {
+    Song s;
+    s.place(s.drums, 0.0);
+    splitBySound(s.tm, s.drums);
+    auto& playlist = s.tm.getPlaylistModel();
+    auto& history = s.tm.getCommandHistory();
+    auto* hat = laneOf(s, s.hat);
+    const auto hatLane = hat->id;
+    hat->muted = true;
+    hat->volume = 0.5f;
+    hat->colorRGBA = 0xFF112233;
+    history.pushAndExecute(std::make_shared<DeleteLaneCommand>(s.tm, hatLane));
+    check(!playlist.getLane(hatLane), "premise: the lane is gone");
+    history.undo();
+    hat = playlist.getLane(hatLane);
+    check(hat && hat->soundUnit == s.hat && hat->muted && hat->volume == 0.5f && hat->colorRGBA == 0xFF112233 && hat->clips.size() == 1,
+          "undo brings a lane back with its sound, mute, level and colour");
+    if (hat) hat->muted = false;
+
+    history.pushAndExecute(std::make_shared<DeleteLaneCommand>(s.tm, s.lane));
+    check(playlist.getLane(s.lane) != nullptr, "the track's own row stays while it has sounds under it");
+    playlist.getLane(s.lane)->muted = true;
+    check(s.heard().empty(), "so M on the track still covers them");
+    playlist.getLane(s.lane)->muted = false;
+
+    // A song from before that rule, where the row was deleted: the first sound speaks for the track.
+    s.tm.detachLaneFromTrack(s.track, s.lane);
+    playlist.removeLane(s.lane);
+    laneOf(s, s.kick)->muted = true;
+    check(s.heard().empty(), "with no row of its own, M on the track's first lane covers the others");
+}
+
+void aClipMovesToALaneOfItsOwn() {
+    Song s;
+    s.place(s.drums, 0.0);
+    splitBySound(s.tm, s.drums);
+    auto& playlist = s.tm.getPlaylistModel();
+    const auto made = moveClipToNewLane(s.tm, laneOf(s, s.hat)->clips.front().id, "Hat 2");
+    check(made.isValid() && playlist.getLane(made)->soundUnit == s.hat, "a sound's clip moves to another lane of that sound");
+    playlist.getLane(s.lane)->muted = true;
+    check(s.heard().empty(), "which M on the track silences too");
+    playlist.getLane(s.lane)->muted = false;
+    s.tm.getCommandHistory().undo();
+    check(!playlist.getLane(made) && s.heard().size() == 13, "one undo takes it back");
+}
+
+void theOnePicture() {
+    Song s;
+    const auto clip = s.place(s.drums, 0.0);
+    s.tm.getPlaylistModel().getClip(clip)->durationBeats = 16.0;
+    splitBySound(s.tm, s.drums);
+    const auto shown = [&] { return splitGroups(s.tm, *s.tm.getTrack(s.track)).front(); };
+    check(shown().notes.size() == 13 && shown().patternLength == 4.0, "all sounds in one picture");
+    const auto count = [&](UnitID unit) {
+        const auto notes = shown().notes;
+        return std::count_if(notes.begin(), notes.end(), [&](const MidiNote& n) { return n.unitId == unit; });
+    };
+    for (const UnitID unit : {s.kick, s.hat, s.clap}) { // whichever lane comes first
+        laneOf(s, unit)->clips.front().edits.muted = true;
+        check(count(unit) == 0 && shown().notes.size() > 0, "a muted sound is not in it");
+        laneOf(s, unit)->clips.front().edits.muted = false;
+    }
+    for (const UnitID unit : {s.kick, s.hat, s.clap}) laneOf(s, unit)->clips.front().edits.muted = true;
+    check(shown().muted && shown().notes.size() == 13, "all muted, all are shown");
+    for (const UnitID unit : {s.kick, s.hat, s.clap}) laneOf(s, unit)->clips.front().edits.muted = false;
+    s.tm.getPatternManager().getPattern(laneOf(s, s.hat)->clips.front().patternId)->lengthBeats = 8.0;
+    check(shown().patternLength == 16.0 && count(s.clap) == 4 && count(s.hat) == 16, "sounds of different lengths each repeat on their own");
+}
 } // namespace
 
 int main() {
@@ -276,6 +387,11 @@ int main() {
     beforeTheSplit();
     pickedTakes();
     recordingStaysOut();
+    sharedLanesKeepTheirFlags();
+    soundsNextToPickedTakes();
+    lanesThatGoAndComeBack();
+    aClipMovesToALaneOfItsOwn();
+    theOnePicture();
     if (failures == 0) std::cout << "SplitBySoundTest passed\n";
     return failures == 0 ? 0 : 1;
 }

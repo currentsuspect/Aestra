@@ -11,6 +11,9 @@ namespace Audio {
 
 class TrackManager;
 
+/// @p laneId is the track's own row and the rest are lanes of split sounds. It stays: its M and S cover them.
+bool onlySoundsWouldStay(TrackManager& manager, const PlaylistLaneID& laneId);
+
 /**
  * @brief Delete a lane and its clips (FD-14 phase-5 lane management).
  *
@@ -44,6 +47,7 @@ private:
     TrackManager& m_trackManager;
     PlaylistLaneID m_laneId;
     std::string m_name;
+    PlaylistLane m_lane; ///< as it was, without its clips
     uint64_t m_trackId{0};
     std::vector<ClipInstance> m_clips;
     int m_playlistIndex{-1};

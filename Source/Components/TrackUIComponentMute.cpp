@@ -46,6 +46,11 @@ bool TrackUIComponent::handleMuteTool(const AestraUI::NUIMouseEvent& event) {
             break;
         }
     }
+    if (!hit.isValid() && leftPress && splitClipAt(event.position)) {
+        m_muteStroke = false;
+        openSplitLanes(); // each sound is muted on its own lane
+        return true;      // the rows were rebuilt
+    }
     if (!hit.isValid()) return true; // a press on empty grid with the tool active is still the tool's
     if (std::find(m_muteStrokeDone.begin(), m_muteStrokeDone.end(), hit) != m_muteStrokeDone.end()) return true;
 

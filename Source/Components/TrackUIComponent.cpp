@@ -1568,10 +1568,10 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     m_allClipBounds.clear();
     m_clipMenuGlyphRects.clear(); m_splitClips.clear();
     if (m_isAutomationRow || !lane) return; // V82-T1: automation rows draw a curve; no lane: removed before a rebuild (#994)
+    drawSplitClips(renderer, bounds, controlAreaWidth); // under the row's own clips, which get the presses
     for (const ClipInstance* clip : orderClips(lane->clips)) {
         drawClipAtPosition(renderer, *clip, bounds, controlAreaWidth);
     }
-    drawSplitClips(renderer, bounds, controlAreaWidth);
 }
 
 

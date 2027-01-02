@@ -9,6 +9,16 @@
 namespace Aestra {
 namespace Audio {
 
+bool onlySoundsWouldStay(TrackManager& manager, const PlaylistLaneID& laneId) {
+    auto& model = manager.getPlaylistModel();
+    const PlaylistLane* lane = model.getLane(laneId);
+    const Track* track = lane && lane->trackId != 0 && lane->soundUnit == 0 ? manager.getTrack(lane->trackId) : nullptr;
+    return track && track->laneIds.size() > 1 && std::all_of(track->laneIds.begin(), track->laneIds.end(), [&](const PlaylistLaneID& id) {
+               const PlaylistLane* other = model.getLane(id);
+               return id == laneId || (other && other->soundUnit != 0);
+           });
+}
+
 DeleteLaneCommand::DeleteLaneCommand(TrackManager& trackManager, PlaylistLaneID laneId)
     : m_trackManager(trackManager), m_laneId(laneId) {}
 
@@ -21,6 +31,8 @@ void DeleteLaneCommand::execute() {
     if (!lane) {
         return;
     }
+    m_lane = *lane;
+    m_lane.clips.clear(); // kept in m_clips
     m_name = lane->name;
     m_trackId = lane->trackId;
     m_clips = lane->clips;
@@ -29,7 +41,7 @@ void DeleteLaneCommand::execute() {
         if (const Track* track = m_trackManager.getTrack(m_trackId)) {
             // A track's last lane cannot be deleted (UI and command policy):
             // an owned track must keep at least its primary lane.
-            if (track->laneIds.size() <= 1) {
+            if (track->laneIds.size() <= 1 || onlySoundsWouldStay(m_trackManager, m_laneId)) {
                 return;
             }
             const auto it = std::find(track->laneIds.begin(), track->laneIds.end(), m_laneId);
@@ -62,6 +74,14 @@ void DeleteLaneCommand::undo() {
     }
     auto& model = m_trackManager.getPlaylistModel();
     const PlaylistLaneID restored = model.createLaneWithId(m_laneId, m_name);
+    if (PlaylistLane* lane = model.getLane(restored)) {
+        // All of it, not only its name: mute, solo, level, colour, curves and the sound it is for. What the model keeps
+        // itself (place, owner) is set below.
+        PlaylistLane back = m_lane;
+        back.index = lane->index;
+        back.trackId = lane->trackId;
+        *lane = std::move(back);
+    }
     for (const auto& clip : m_clips) {
         model.addClip(restored, clip);
     }

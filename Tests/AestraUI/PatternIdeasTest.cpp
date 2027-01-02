@@ -114,7 +114,7 @@ void otherVersionsOfAnIdea() {
         return out;
     };
     check(of(1) == std::vector<uint64_t>({2, 3, 6}), "copies, copies of copies, and the same name");
-    check(of(6) == std::vector<uint64_t>({1, 2}), "a copy finds what it came from");
+    check(of(6) == std::vector<uint64_t>({1, 2, 3}), "a copy finds what it came from, and the versions that go by its name");
     check(of(4).empty(), "two patterns nobody named are two ideas");
 }
 } // namespace

@@ -999,7 +999,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         // unowned lanes are always deletable.
         const uint64_t owningTrackId = lane->trackId;
         const auto* owningTrack = owningTrackId != 0 ? m_trackManager->getTrack(owningTrackId) : nullptr;
-        const bool deletable = owningTrack == nullptr || owningTrack->laneIds.size() > 1;
+        const bool deletable = owningTrack == nullptr || (owningTrack->laneIds.size() > 1 && !onlySoundsWouldStay(*m_trackManager, laneId));
         if (owningTrack) routingChannel = owningTrack->channelId;
         deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete lane");
         deleteLaneItem->setDestructive(true);
@@ -1090,7 +1090,7 @@ void TrackManagerUI::deleteLane(PlaylistLaneID laneId) {
         return;
     }
     const auto* track = lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    if (track && track->laneIds.size() <= 1) {
+    if (track && (track->laneIds.size() <= 1 || onlySoundsWouldStay(*m_trackManager, laneId))) {
         return;
     }
     const auto executeDelete = [this, laneId]() {
