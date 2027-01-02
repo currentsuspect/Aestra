@@ -121,6 +121,8 @@ set(Aestra_SOURCES
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h
 	Panels/PatternBrowserPanel.cpp
+	Panels/PatternBrowserPanelList.cpp
+	Panels/PatternIdeas.h
 	Panels/AuditionQueuePage.h
 	Panels/AuditionQueuePage.cpp
 	Panels/AuditionHub.h

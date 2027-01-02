@@ -36,7 +36,7 @@ void grouping() {
     check(found.size() == 2, "one row for each idea, the empty one left out");
     check(found.size() == 2 && found[0].name == "Chords" && found[0].patterns() == 2 && found[0].plays() == 3, "the most used idea comes first, with its counts");
 
-    check(ideas({fact(4, "Kick Pattern", 8, {})}, 4, 4).size() == 1, "an empty pattern shows while the person is on it");
+    check(ideas({fact(4, "Kick Pattern", 8, {})}, 4, {4}).size() == 1, "an empty pattern shows while the person is on it");
     check(ideas({fact(4, "Kick Pattern", 8, {}, {0})}, 4).size() == 1, "and when the song plays it");
 
     found = ideas({fact(1, "Drums", 16, kRiff), fact(2, "Drums + fill", 16, {note(0, 50)}), fact(3, "Drums, sparse", 16, {note(1, 50)}),

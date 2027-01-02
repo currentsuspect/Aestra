@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 #include <map>
 #include <numeric>
 #include <set>
@@ -46,6 +47,7 @@ struct Version {
 };
 
 struct Idea {
+    uint64_t key = 0; ///< the first pattern made: names the idea while the list changes around it
     std::string name;
     std::vector<Version> versions;
     std::vector<Version> pieces; ///< stretches of a longer version, made after it: what cutting a clip leaves
@@ -178,9 +180,9 @@ inline std::string changedText(const Fact& now, const Fact& then, int number, do
 }
 
 /// Every idea of the song, the most used first. A pattern with no notes is left out unless the song plays it or it is
-/// @p keep, the one the person is on.
-inline std::vector<Idea> ideas(std::vector<Fact> facts, double beatsPerBar, uint64_t keep = 0) {
-    facts.erase(std::remove_if(facts.begin(), facts.end(), [&](const Fact& f) { return f.notes.empty() && f.plays.empty() && f.id != keep; }), facts.end());
+/// one of @p keep: the one the person is on, and those they just made.
+inline std::vector<Idea> ideas(std::vector<Fact> facts, double beatsPerBar, const std::set<uint64_t>& keep = {}) {
+    facts.erase(std::remove_if(facts.begin(), facts.end(), [&](const Fact& f) { return f.notes.empty() && f.plays.empty() && keep.count(f.id) == 0; }), facts.end());
     std::sort(facts.begin(), facts.end(), [](const Fact& a, const Fact& b) { return a.id < b.id; });
 
     // Which patterns belong together: copied from one another, or with one name.
@@ -234,6 +236,7 @@ inline std::vector<Idea> ideas(std::vector<Fact> facts, double beatsPerBar, uint
             g.piece = std::any_of(groups.begin(), groups.end(), [&](const Group& other) { return isPieceOf(facts[g.first], facts[other.first]); });
 
         Idea idea;
+        idea.key = facts[lead].id;
         idea.name = facts[lead].name.empty() ? "Pattern" : facts[lead].name;
         std::vector<const Group*> numbered;
         for (auto& g : groups) {
