@@ -165,8 +165,55 @@ void wholeFileTests() {
     fs::remove_all(dir);
 }
 
+// #1618: on PulseAudio/PipeWire a stream's rate re-clocks an idle device for every other app. Aestra follows the
+// device's own rate there, unless a rate was picked in Settings. A saved samplerate alone is no pick: Settings wrote
+// it on every save, whatever the user touched.
+void streamRateTests() {
+    using Aestra::chooseStreamRate;
+    const AudioSettings none;
+    const AudioSettings oldFile = parseText("samplerate=44100\n"); // written before #1618, by any save
+    const AudioSettings picked = parseText("samplerate=44100\nsamplerate_fixed=1\n");
+    const AudioSettings following = parseText("samplerate=44100\nsamplerate_fixed=0\n");
+
+    expectEq(static_cast<int>(chooseStreamRate(none, true, 48000)), 48000, "nothing saved: the device's rate");
+    expectEq(static_cast<int>(chooseStreamRate(none, true, 96000)), 96000, "nothing saved: the device's rate, not 48000");
+    expectEq(static_cast<int>(chooseStreamRate(oldFile, true, 48000)), 48000, "an older file's rate is no pick");
+    expectEq(static_cast<int>(chooseStreamRate(following, true, 48000)), 48000, "Match system saved: the device's rate");
+    expectEq(static_cast<int>(chooseStreamRate(picked, true, 48000)), 44100, "a picked rate is kept, device or not");
+    // The device's rate is unknown: what the file says, then the old default.
+    expectEq(static_cast<int>(chooseStreamRate(oldFile, true, 0)), 44100, "no device rate: the saved one");
+    expectEq(static_cast<int>(chooseStreamRate(none, true, 0)), 48000, "no device rate, nothing saved: 48000");
+    expectEq(static_cast<int>(chooseStreamRate(none, true, 5)), 48000, "an implausible device rate is not used");
+    // A driver that owns the device (ALSA hw, WASAPI, ASIO): the file decides, as before.
+    expectEq(static_cast<int>(chooseStreamRate(oldFile, false, 48000)), 44100, "own-device driver: the saved rate");
+    expectEq(static_cast<int>(chooseStreamRate(none, false, 44100)), 48000, "own-device driver, nothing saved: 48000");
+    expectEq(static_cast<int>(chooseStreamRate(parseText("samplerate=3\nsamplerate_fixed=1\n"), true, 44100)), 44100,
+             "a corrupt picked rate falls back to the device's");
+}
+
+// #1618, one layer down: startup picks its rate in AestraAudioController::prepareDefaultStream, which has no harness (it
+// builds the engine, MIDI and plugins). No driver is active there yet, so the active driver's type reads UNKNOWN and
+// the shared-device rule would never apply: the rate has to come from the chosen output device, as the device list
+// reports it (DeviceManagerRaceTest shows the list carries it at a cold start). Pinned by the source's shape.
+void startupRateSourceTests() {
+    std::ifstream in(AESTRA_SOURCE_DIR "/Source/Core/AestraAudioController.cpp");
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    const auto begin = text.find("bool AestraAudioController::prepareDefaultStream(");
+    const auto end = text.find("\nvoid AestraAudioController::", begin);
+    check(begin != std::string::npos && end != std::string::npos, "prepareDefaultStream is readable");
+    if (begin == std::string::npos || end == std::string::npos) return;
+    const std::string body = text.substr(begin, end - begin);
+    check(body.find("chooseStreamRate(saved, sharesDevice, outputDevice->systemRate)") != std::string::npos,
+          "startup asks chooseStreamRate with the output device's system rate");
+    check(body.find("sharesDevice = outputDevice->systemRate > 0") != std::string::npos,
+          "startup tells a shared device from the device list");
+    check(body.find("getActiveDriverType") == std::string::npos,
+          "startup does not ask for the active driver: none is active before the stream opens");
+}
+
 int main() {
     deviceNameTests();
+    startupRateSourceTests();
     wholeFileTests();
     // --- the real file parses completely -------------------------------------
     {
@@ -277,7 +324,7 @@ int main() {
         all.sampleRate = 44100; all.bufferSize = 128; all.qualityPreset = 1;
         all.resampling = 2; all.dithering = 1; all.threads = 4;
         all.previewDuckingDb = 12; all.dcRemoval = 1; all.masterLimiter = 1;
-        all.multiThreading = 0; all.stopCutsSound = 1;
+        all.multiThreading = 0; all.stopCutsSound = 1; all.sampleRateFixed = 1;
 
         const AudioSettings back = parseText(serializeText(all));
         expectEq(back.driver, 1, "rw driver");
@@ -294,7 +341,10 @@ int main() {
         expectEq(back.masterLimiter, 1, "rw master_limiter");
         expectEq(back.multiThreading, 0, "rw multi_threading");
         expectEq(back.stopCutsSound, 1, "rw stop_cuts_sound");
+        expectEq(back.sampleRateFixed, 1, "rw samplerate_fixed");
     }
+
+    streamRateTests();
 
     // --- presence is not sanity (review finding, #660) --------------------------
     // kUnset rules out exactly one value (-1), so a hand-edited or corrupted

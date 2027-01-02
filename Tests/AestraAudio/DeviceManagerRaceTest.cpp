@@ -72,6 +72,8 @@ public:
     // When non-zero, getStreamBufferSize() reports this value instead of the
     // requested config — simulates a backend granting a different buffer size.
     std::atomic<uint32_t> m_grantedBufferSize{0};
+    // A shared device's running rate (PulseAudio, PipeWire, JACK), as the real driver reports it (#1618).
+    std::atomic<uint32_t> m_systemRate{0};
 
     // Enumeration barrier: when armed, getDevices() blocks until released, so a
     // transition on another thread runs while enumeration is mid-flight.
@@ -128,7 +130,9 @@ public:
         if (!m_devicePresent.load()) {
             return {makeDevice(kDeviceB, "Device B", false)};
         }
-        return {makeDevice(kDeviceA, "Device A", true), makeDevice(kDeviceB, "Device B", false)};
+        std::vector<AudioDeviceInfo> both{makeDevice(kDeviceA, "Device A", true), makeDevice(kDeviceB, "Device B", false)};
+        for (auto& d : both) d.systemRate = m_systemRate.load();
+        return both;
     }
 
     bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
@@ -935,8 +939,23 @@ void testPickingADeviceWhileSilent(bool atStartup) {
     h->mgr.shutdown();
 }
 
+// #1618: startup picks its rate before any stream is open, so no driver is active yet and the active driver's type says
+// nothing. What the system runs a shared device at has to come with the device list, which is there from the start.
+void testColdStartKnowsTheSystemRate() {
+    auto h = makeHarness();
+    h->primary->m_systemRate.store(44100);
+    check(h->mgr.getActiveDriverType() == AudioDriverType::UNKNOWN, "cold start: no driver is active yet");
+    const auto devices = h->mgr.getDevices();
+    check(!devices.empty() && devices.front().systemRate == 44100, "cold start: the device list carries the system's rate");
+    h->primary->m_systemRate.store(0);
+    const auto own = h->mgr.getDevices();
+    check(!own.empty() && own.front().systemRate == 0, "a device the system does not share reports no rate of its own");
+    h->mgr.shutdown();
+}
+
 int main() {
     std::cout << "=== AudioDeviceManager race/coherence tests (#391) ===\n";
+    testColdStartKnowsTheSystemRate();
     testEnumerationBarrierVsTransition();
     testSnapshotCoherenceUnderSwitch();
     testHealthMonitorVsReaders();

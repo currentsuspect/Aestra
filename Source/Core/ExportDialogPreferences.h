@@ -3,8 +3,10 @@
 
 #include "UISurfaceStore.h"
 
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 
 namespace Aestra {
 
@@ -56,6 +58,15 @@ struct ExportDialogValues {
 /// True when @p index is a usable selection for a list of @p count entries.
 inline bool isUsableOptionIndex(int index, int count) noexcept {
     return index >= 0 && index < count;
+}
+
+/// Whether a remembered folder can be offered again: it is there, and it is not the one Aestra is installed in, which an
+/// update or an uninstall deletes. The updater only ever sits beside the program.
+inline bool isExportFolder(const std::string& folder) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path dir(folder);
+    return fs::is_directory(dir, ec) && !fs::exists(dir / "AestraUpdater", ec) && !fs::exists(dir / "AestraUpdater.exe", ec);
 }
 
 /// Applies the stored record over @p live, field by field. Returns true when at

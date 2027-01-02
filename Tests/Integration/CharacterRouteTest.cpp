@@ -116,7 +116,7 @@ int main() {
     };
     // A relink answer counts only for the project and Missing audio list it was asked from.
     const std::string wiring = readSource("/Source/App/FilePickerWiring.cpp");
-    const auto relinkAt = wiring.find("void AestraApp::relinkMissingAsset(");
+    const auto relinkAt = wiring.find("bool AestraApp::relinkMissingAsset(");
     require(relinkAt != std::string::npos, "The relink request is readable");
     const std::string relink = wiring.substr(relinkAt, wiring.find("openOrBrowse(std::move(request))", relinkAt) - relinkAt);
     require(relink.find("m_documentGeneration.load(") != std::string::npos && relink.find("dialog->generation() == listAtOpen") != std::string::npos,

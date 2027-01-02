@@ -26,7 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     # 100, not 45: this job builds with no compile cache (sanitizer flags) and the build alone takes ~42 minutes, so a
     # 45 minute limit cancelled the test step on most nights (cancelled 10, 12, 13, 14 Nov; green only 9 and 11 Nov).
-    timeout-minutes: 100
+    # 130, not 100: by late December the build took 60-88 minutes (Dec 30: 88, then 9 of tests, 97 of 100). The compile cache
+    # would put its entries in the repository's shared 10 GB cap, already evicting the macOS lane's, so the limit grows instead.
+    timeout-minutes: 130
     permissions:
       contents: read
     outputs:
@@ -105,7 +107,9 @@ jobs:
       contents: read
     env:
       BUILD_TYPE: Release
-    timeout-minutes: 75
+    # 90, not 75: even with every compile a cache hit, linking ~600 test programs takes ~33 minutes here (Dec 31: build 36 min at
+    # 96% hits, tests 8), and it grows with each test. A cold cache adds the compiles back. The schedule waits on nobody.
+    timeout-minutes: 90
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
@@ -130,7 +134,9 @@ jobs:
         run: cmake -B build -S . -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DAestra_CORE_MODE=ON -DAESTRA_CI=ON -DCMAKE_PREFIX_PATH="/opt/homebrew;/usr/local" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
       - name: Build
-        run: cmake --build build --config ${{env.BUILD_TYPE}}
+        # One file at a time without --parallel (Unix Makefiles): 25 minutes with a warm compile cache, 41-71 cold, and the cache
+        # was cold on 7 of the 9 nights Dec 22-30 (8% hits). Over the 75-minute limit, the job was cancelled on Dec 28 and Dec 30.
+        run: cmake --build build --config ${{env.BUILD_TYPE}} --parallel "$(sysctl -n hw.ncpu)"
 
       - name: Test
         working-directory: build

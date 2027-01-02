@@ -765,7 +765,7 @@ void ArsenalPanel::layoutUnits() {
     if (m_addUnitBtn) { m_addUnitBtn->setBounds(m_addUnitButtonRect); m_addUnitBtn->setVisible(m_addUnitButtonRect.y >= m_progressHeaderRect.bottom() && m_addUnitButtonRect.bottom() <= bounds.bottom() - m_bottomInset); }
     for (const auto& item : m_rack.items) {
         if (item.kind != Aestra::ArsenalRackItem::Kind::Row || !m_unitRows[item.rowIndex]) continue;
-        m_unitRows[item.rowIndex]->setBounds(NUIRect(startX, rackTop + item.y, width, item.h));
+        m_unitRows[item.rowIndex]->setBounds(NUIRect(startX, rackTop + item.y, width, item.h)); m_unitRows[item.rowIndex]->layoutHead();
         m_unitRows[item.rowIndex]->setViewport(m_listViewportRect);
     }
 }

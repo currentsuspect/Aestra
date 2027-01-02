@@ -46,7 +46,6 @@
 #include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
 #include <iostream>
 #include <fstream>
-#include <sstream>
 #include <chrono>
 #include "../Core/AudioSettingsStore.h"
 #include "../Core/DockedRailWidths.h"
@@ -689,7 +688,7 @@ void AestraApp::buildRecoveryDialog() {
 void AestraApp::buildMissingAssetsDialog() {
     auto dialog = std::make_shared<MissingAssetsDialog>();
     dialog->setRelinkRequestedCallback([this](const Aestra::MissingAssetsDialog::MissingEntry& entry) {
-        relinkMissingAsset(entry);
+        return relinkMissingAsset(entry);
     });
     m_windowManager->setMissingAssetsDialog(std::move(dialog));
 }
@@ -712,135 +711,6 @@ void AestraApp::drainMainThreadTasks() {
             task();
         }
     }
-}
-
-// @p chosenPath: the file Aestra's picker chose; empty = ask the system picker on the worker (Browse…).
-void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath) {
-    auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
-    auto trackManager = (m_content && m_content->getTrackManager()) ? m_content->getTrackManager() : nullptr;
-    auto queue = m_mainThreadQueue;
-    // Resolved here on the main thread and shared into the worker: the raw
-    // getUtils() pointer is freed by Platform::shutdown(), which can run
-    // while this worker is still blocked inside the native picker.
-    auto utils = Aestra::Platform::getUtilsShared();
-    if (!dialog || !trackManager || !queue) {
-        return;
-    }
-    // Session token: if the user dismisses (or a new missing-assets session
-    // starts) while the picker/decoder is still running, the queued
-    // completion must drop instead of rebinding — Escape promised placeholders.
-    const uint64_t dialogGeneration = dialog->generation();
-    // One picker at a time: a second Relink click while the native dialog is
-    // up would stack pickers (and both decode) for the same entry.
-    if (queue->relinkInFlight.exchange(true)) {
-        Log::info("[MissingAssets] Relink already in progress; ignoring extra request");
-        return;
-    }
-
-    // The native file dialog (zenity/qarma/kdialog subprocess) and the decode
-    // both BLOCK. Running either on the UI thread freezes the event loop for
-    // the whole pick — the compositor flags the app unresponsive and the modal
-    // overlay can't repaint. Picker + decode on a worker; only the engine
-    // rebind hops back to the main thread.
-    //
-    // Lifetime: this thread is detached, so it captures NO `this` and no
-    // plain members — only the heap-shared queue, the track manager, and the
-    // dialog (all shared_ptr). Quitting mid-picker/mid-decode is safe: the
-    // queued UI work is dropped by the shutdown gate and the worker's own
-    // state frees itself.
-    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration, chosenPath]() {
-        const std::string storedPath = entry.storedPath;
-
-        const auto finish = [queue, dialog, dialogGeneration, storedPath](std::function<void()> uiWork) {
-            {
-                std::lock_guard<std::mutex> lock(queue->mutex);
-                if (!queue->shuttingDown && uiWork) {
-                    // Session gate for every completion kind (success, fail,
-                    // cancel): a dismissed or superseded session must not be
-                    // touched — Escape promised placeholders, and a later
-                    // session's same-path rows belong to that session.
-                    uiWork = [dialog, dialogGeneration, storedPath, uiWork = std::move(uiWork)]() {
-                        if (dialog && dialog->generation() == dialogGeneration) {
-                            uiWork();
-                        } else {
-                            Log::info("[MissingAssets] Dropping stale relink completion for '" + storedPath +
-                                      "'");
-                        }
-                    };
-                    queue->tasks.push_back(std::move(uiWork));
-                }
-            }
-            queue->relinkInFlight.store(false);
-        };
-
-        try {
-            std::string pickedPath = chosenPath;
-            if (pickedPath.empty() && utils) {
-                pickedPath = utils->openFileDialog("Relink missing audio file", Aestra::AudioFileTypes::dialogFilter());
-            }
-            if (pickedPath.empty() || !std::filesystem::exists(pickedPath)) {
-                Log::info("[MissingAssets] Relink cancelled for '" + storedPath + "'");
-                finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
-                return;
-            }
-
-            std::vector<float> decodedData;
-            uint32_t sampleRate = 0;
-            uint32_t numChannels = 0;
-            if (!decodeAudioFile(pickedPath, decodedData, sampleRate, numChannels, nullptr)) {
-                Log::warning("[MissingAssets] Relink decode failed: " + pickedPath);
-                finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
-                return;
-            }
-            if (numChannels == 0) numChannels = 1;
-
-            auto buffer = std::make_shared<AudioBufferData>();
-            buffer->interleavedData = std::move(decodedData);
-            buffer->sampleRate = sampleRate;
-            buffer->numChannels = numChannels;
-            buffer->numFrames = buffer->interleavedData.size() / buffer->numChannels;
-            const uint64_t numFrames = buffer->numFrames;
-
-            finish([tm, dialog, entry, storedPath, pickedPath, buffer = std::move(buffer), numFrames]() {
-                // Validate before rebinding: a decode that "succeeds" with no
-                // audio must not move the path and close the row, stranding a
-                // rebound-but-silent source with no retry affordance.
-                // (Staleness itself is gated in finish(): dismissed or
-                // superseded sessions never reach this closure.)
-                if (!buffer || !buffer->isValid()) {
-                    Log::warning("[MissingAssets] Relink decoded no audio: " + pickedPath);
-                    dialog->markRelinkFailed(storedPath);
-                    return;
-                }
-                auto& sourceManager = tm->getSourceManager();
-                const auto sourceId =
-                    entry.sourceId.isValid() ? entry.sourceId : sourceManager.findSourceByPath(storedPath);
-                if (!sourceManager.getSource(sourceId)) {
-                    Log::warning("[MissingAssets] No source to relink for: " + storedPath);
-                    dialog->markRelinkFailed(storedPath);
-                    return;
-                }
-                if (!sourceManager.relinkSource(sourceId, pickedPath)) {
-                    Log::warning("[MissingAssets] Path already used by another source: " + pickedPath);
-                    dialog->markRelinkFailed(storedPath);
-                    return;
-                }
-                sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
-
-                // The new path must survive save/autosave, not just this session.
-                tm->markModified();
-                Log::info("[MissingAssets] Relinked '" + storedPath + "' -> " + pickedPath + " (" +
-                          std::to_string(numFrames) + " frames)");
-                dialog->markRelinked(storedPath);
-            });
-        } catch (const std::exception& e) {
-            Log::warning("[MissingAssets] Relink worker threw for '" + storedPath + "': " + e.what());
-            finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
-        } catch (...) {
-            Log::warning("[MissingAssets] Relink worker threw for '" + storedPath + "'");
-            finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
-        }
-    }).detach();
 }
 
 void AestraApp::buildSettingsAndDialogs() {
@@ -1888,60 +1758,6 @@ void AestraApp::startMuseSocketIfConfigured() {
     }
 }
 
-void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPath) {
-    if (!m_content) {
-        return;
-    }
-    auto trackManager = m_content->getTrackManager();
-    if (!trackManager) {
-        return;
-    }
-    // A saved project owns its recording assets: anything the on-disk project
-    // file still references is kept. For an unsaved session the keeper is
-    // absent, so discarded takes become cleanup candidates. The keeper file can
-    // be overridden to the PREVIOUS project path after a successful Open, when
-    // the document path has already switched to the newly loaded project.
-    const std::string projectPath = !keeperProjectPath.empty() ? keeperProjectPath : m_documentState.canonicalPath();
-    std::function<bool(const std::string&)> keepCheck;
-    if (!projectPath.empty()) {
-        // Everything the project can still be reopened onto owns its recordings: the project file itself, and
-        // every version snapshot beside it. An alt can hold a recording the open project file never mentions,
-        // and cleaning it up would leave that version pointing at a file that is gone. Each owner is read once;
-        // the check itself runs per candidate file.
-        std::vector<std::string> owners{projectPath};
-        for (const auto& take : TakeManager::loadManifest(projectPath).takes) {
-            const std::string snapshot = TakeManager::resolveSnapshotPath(projectPath, take);
-            if (!snapshot.empty()) owners.push_back(snapshot);
-        }
-        std::vector<std::string> bodies;
-        for (const auto& file : owners) {
-            std::ifstream in(file, std::ios::in | std::ios::binary);
-            if (!in) continue;
-            std::ostringstream buffer;
-            buffer << in.rdbuf();
-            bodies.push_back(buffer.str());
-        }
-        keepCheck = [bodies](const std::string& path) {
-            const std::string needle = std::filesystem::path(path).generic_string();
-            for (const auto& body : bodies) {
-                if (body.find(needle) != std::string::npos) return true;
-            }
-            return false;
-        };
-    }
-    const auto removed = trackManager->cleanupOrphanedRecordings([&](const std::string& path) { return isBeingCollected(path) || (keepCheck && keepCheck(path)); });
-    if (!removed.has_value()) {
-        // Realtime misuse: refused rather than attempted (never expected on the
-        // UI thread). Observable instead of silently conflated with a
-        // zero-file cleanup.
-        Log::warning("[AestraApp] Recording cleanup refused: called from the realtime thread");
-        return;
-    }
-    if (*removed > 0) {
-        Log::info("[AestraApp] Removed " + std::to_string(*removed) + " orphaned recording file(s)");
-    }
-}
-
 void AestraApp::shutdown() {
     if (m_noteScheduleKeeper) m_noteScheduleKeeper->stop(); // before the engine and the patterns it reads go
     stopUpdateChecks(); stopBounceWorker(); stopProjectOpenWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
@@ -2073,10 +1889,10 @@ void AestraApp::shutdown() {
 
     // AestraContent owns UI-facing preview state and detaches it from AudioEngine
     // in its destructor. Destroy content while the engine still exists.
-    if (m_windowManager) {
-        m_windowManager->shutdown();
-    }
+    // The views go in the order they always did, and the window after them: rows use it as they go (#994, ASan at quit).
+    if (m_windowManager) m_windowManager->releaseViews();
     m_content.reset();
+    if (m_windowManager) m_windowManager->shutdown();
 
     if (m_audioController) {
         m_audioController->shutdown();
@@ -2242,6 +2058,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
         trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore);
     }
     m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
+    if (auto d = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr) d->endSession(); // #264
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
     if (m_content && m_content->getTrackManager()) {
         m_content->getTrackManager()->prewarmSamplerKeepLength(false);
@@ -2365,12 +2182,11 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
     updateWindowTitle();
     Log::info("Project loaded into app state from " + path);
 
-    // T-7 (C-004): missing/moved audio must be loud, not a log line. The
-    // project still loads (sources stay as retryable placeholders); this
-    // tells the user which files vanished and offers a relink per file.
-    // Successful loads only: a failed load never reaches a state whose
-    // sources are safe to rebind.
-    if (result.ok && !result.missingAssets.empty()) {
+    // T-7 (C-004): missing/moved audio must be loud, not a log line. The project still loads (sources stay as retryable
+    // placeholders); this tells the user which files vanished and offers a relink per file. Successful loads only: a
+    // failed load never reaches a state whose sources are safe to rebind.
+    // A sample replaced since the save gets a row too, as changed (#264): its clips play another sound than the song's.
+    if (result.ok && (!result.missingAssets.empty() || !result.changedAssets.empty())) {
         if (auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr) {
             auto trackManager = (m_content) ? m_content->getTrackManager() : nullptr;
             if (!trackManager) {
@@ -2379,7 +2195,7 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
             }
             auto& sourceManager = trackManager->getSourceManager();
             std::vector<Aestra::MissingAssetsDialog::MissingEntry> entries;
-            entries.reserve(result.missingAssets.size());
+            entries.reserve(result.missingAssets.size() + result.changedAssets.size());
             for (const auto& storedPath : result.missingAssets) {
                 // Only registered sources get a row: the loader records a
                 // missing path before its commit loop skips source records
@@ -2392,6 +2208,9 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
                 }
                 entries.push_back({storedPath, id});
             }
+            for (const auto& storedPath : result.changedAssets)
+                if (const auto id = sourceManager.findSourceByPath(storedPath); id.isValid())
+                    entries.push_back({storedPath, id, /*changed=*/true, {}});
             if (entries.empty()) {
                 return result;
             }

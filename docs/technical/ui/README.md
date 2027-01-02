@@ -1,31 +1,11 @@
-# AestraUI Documentation
+# AestraUI
 
-## 📚 Core Documentation
+AestraUI is Aestra's own interface toolkit. [AestraUI/README.md](https://github.com/currentsuspect/Aestra/blob/develop/AestraUI/README.md) describes how it is built: folders, components, drawing, events, layout and themes. Start there.
 
-### Architecture & Design
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - AestraUI system architecture and design patterns
+These pages go deeper on one subject:
 
-### Development
-- **[TESTING_NOTES.md](TESTING_NOTES.md)** - Testing notes
-
-### Progress & Status
-- **[PROGRESS.md](PROGRESS.md)** - Development progress tracking
-
-## 🚀 Quick Start
-
-See the main [repository README](https://github.com/currentsuspect/Aestra) for getting started with AestraUI.
-
-## 📁 Code Structure
-
-```
-AestraUI/
-├── Core/           # Core framework (App, Component, Theme, Types)
-├── Widgets/        # UI widgets (Button, etc.)
-├── Graphics/       # Rendering abstractions
-│   └── OpenGL/     # OpenGL renderer implementation
-├── Platform/       # Platform-specific code
-├── Shaders/        # GLSL shaders
-├── Test/           # Unit tests
-├── Examples/       # Example applications
-└── External/       # Third-party dependencies
-```
+- [Coordinates](COORDINATE_SYSTEM_QUICK_REF.md): where a component is, and the mistakes people make with it
+- [Checklist for a new component](COMPONENT_CHECKLIST.md)
+- [Adaptive frame rate](ADAPTIVE_FPS_QUICKREF.md)
+- [Colors](AESTRA_COLOR_SYSTEM.md) and [icons](ICON_SYSTEM_GUIDE.md)
+- [Previewing a theme](../../developer/ui-theme-preview.md) in the real app

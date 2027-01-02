@@ -42,6 +42,8 @@ struct AudioSettings {
     std::string deviceName;
     std::string inputDeviceName;
     int sampleRate{kUnset};
+    /// tri-state: 1 the rate was picked in Settings; 0 or absent: follow the device where the driver shares it (#1618)
+    int sampleRateFixed{kUnset};
     int bufferSize{kUnset};
 
     // Engine DSP settings: applied once the engine exists.
@@ -69,6 +71,29 @@ inline bool isSet(int field) { return field != AudioSettings::kUnset; }
 /// Plausible device sample rates. Generous on purpose; this rejects garbage,
 /// not unusual-but-real hardware.
 inline bool isPlausibleSampleRate(int v) { return v >= 8000 && v <= 768000; }
+
+/// The rate a stream opens at when neither the device nor the file gives one.
+inline constexpr std::uint32_t kDefaultStreamRate = 48000;
+
+/**
+ * @brief The rate to open the stream at (#1618).
+ *
+ * A driver that shares the device with other apps (PulseAudio, PipeWire, JACK) re-clocks an idle device to whatever
+ * rate a stream asks for, and every other app hears it. There the device's own rate wins unless a rate was picked in
+ * Settings. A saved samplerate alone is no pick: Settings wrote it on every save, whatever the user touched.
+ *
+ * @param saved What audio_settings.conf holds.
+ * @param driverSharesDevice True for a driver whose device runs at a rate the system sets.
+ * @param deviceRate The rate the system runs the device at now; 0 when unknown.
+ * @return The rate to ask the driver for.
+ */
+inline std::uint32_t chooseStreamRate(const AudioSettings& saved, bool driverSharesDevice, std::uint32_t deviceRate) {
+    const bool savedIsPlausible = isPlausibleSampleRate(saved.sampleRate);
+    const bool deviceIsKnown = isPlausibleSampleRate(static_cast<int>(deviceRate));
+    if (driverSharesDevice && deviceIsKnown && !(saved.sampleRateFixed == 1 && savedIsPlausible)) return deviceRate;
+    if (savedIsPlausible) return static_cast<std::uint32_t>(saved.sampleRate);
+    return kDefaultStreamRate;
+}
 
 /// Plausible driver buffer sizes, in frames.
 inline bool isPlausibleBufferSize(int v) { return v >= 16 && v <= 16384; }

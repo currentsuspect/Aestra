@@ -44,11 +44,13 @@ void testConcurrentReadersNeverSeeTornOrFreedObjects() {
     std::atomic<bool> stop{false};
     std::atomic<uint64_t> reads{0};
     std::atomic<int> torn{0};
+    std::atomic<int> started{0};
 
     std::vector<std::thread> readers;
     for (int r = 0; r < 3; ++r) {
         readers.emplace_back([&] {
             t_isReader = true;
+            started.fetch_add(1);
             while (!stop.load(std::memory_order_relaxed)) {
                 auto pin = slot.readRealtime();
                 if (!pin || !pin->intact()) {
@@ -69,18 +71,28 @@ void testConcurrentReadersNeverSeeTornOrFreedObjects() {
 
     // The writer keeps every object it published until the readers are done, mirroring the
     // engine's retire lists (GarbageCollector): a reader copy is never the last reference.
+    //
+    // The publishes only prove something while readers are reading. The writer used to start at once and could finish all of
+    // them before a reader thread had even been scheduled (macOS nightly, Jan 1: 0 reads). So it waits for every reader to be
+    // running, and goes on publishing until they have read a good number of times, however the machine schedules them.
+    while (started.load() < 3) {
+        std::this_thread::yield();
+    }
     std::vector<std::shared_ptr<Payload>> retired;
-    for (uint64_t v = 2; v < 20000; ++v) {
+    for (uint64_t v = 2; v < 20000 || reads.load(std::memory_order_relaxed) < 3000; ++v) {
         auto next = std::make_shared<Payload>(v);
         retired.push_back(next);
         slot.publish(std::move(next));
+        if (v % 256 == 0) {
+            std::this_thread::yield(); // a writer alone on a core would otherwise starve readers sharing it
+        }
     }
     stop.store(true);
     for (auto& t : readers) {
         t.join();
     }
     assert(torn.load() == 0);
-    assert(reads.load() > 0);
+    assert(reads.load() >= 3000);
     retired.clear();
     assert(g_destroyedOnReader.load() == 0);
     std::printf("[PASS] %llu concurrent reads, no torn or freed object, nothing destroyed on a reader\n",

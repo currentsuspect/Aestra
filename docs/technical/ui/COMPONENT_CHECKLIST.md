@@ -154,7 +154,7 @@ void MyComponent::onRender(NUIRenderer& renderer) {
     NUIRect bounds = getBounds();
     
     // Draw debug border
-    renderer.drawRect(bounds, 2.0f, NUIColor(1, 0, 0, 1));  // Red border
+    renderer.strokeRect(bounds, 2.0f, NUIColor(1, 0, 0, 1));  // Red border
     
     // Normal rendering...
 }

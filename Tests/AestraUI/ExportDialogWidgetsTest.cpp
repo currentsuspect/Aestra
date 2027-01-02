@@ -9,8 +9,10 @@
 #include "Core/AudioEngine.h"
 #include "Models/TrackManager.h"
 #include "NUIThemeSystem.h"
+#include "../Support/TestTempDirectory.h"
 
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 
@@ -22,6 +24,18 @@ void check(bool cond, const std::string& what) {
     std::cout << "  " << (cond ? "PASS " : "FAIL ") << what << "\n";
     if (!cond)
         ++g_failures;
+}
+
+/// Empty puts back "not set".
+void setHome(const std::string& home) {
+#ifdef _WIN32
+    _putenv_s("HOME", home.c_str());
+#else
+    if (home.empty())
+        unsetenv("HOME");
+    else
+        setenv("HOME", home.c_str(), 1);
+#endif
 }
 
 void visibleControls(const std::shared_ptr<NUIComponent>& node, std::vector<std::shared_ptr<NUIComponent>>& out) {
@@ -76,6 +90,28 @@ int main() {
     Aestra::Audio::TrackManager tracks;
     dialog.show("", engine, tracks);
     dialog.onResize(1280, 800);
+
+    std::cout << "[0] a song that was never saved is not exported into the folder Aestra was started from\n";
+    {
+        // That folder is Aestra's own when it is started from a menu, and an update or an uninstall deletes it.
+        const Aestra::Tests::ScopedTempDirectory home{"ExportHome"}, startedFrom{"ExportStartedFrom"};
+        const char* homeBefore = std::getenv("HOME");
+        const std::string homeWas = homeBefore ? homeBefore : "";
+        const auto cwdWas = std::filesystem::current_path();
+        setHome(home.path().string());
+        std::filesystem::current_path(startedFrom.path());
+        ExportDialog unsaved;
+        unsaved.setBounds({0, 0, 1280, 800});
+        unsaved.show("", engine, tracks);
+        std::filesystem::current_path(cwdWas);
+        setHome(homeWas);
+        const std::string expected = "in " + home.path().filename().string();
+        bool intoHome = false;
+        for (const auto& c : unsaved.getChildren())
+            if (auto b = std::dynamic_pointer_cast<NUIButton>(c); b && b->getText() == expected)
+                intoHome = true;
+        check(intoHome, "the folder offered is the user's own (\"" + expected + "\")");
+    }
 
     std::cout << "[0] a saved project offers its own name (#1296)\n";
     {

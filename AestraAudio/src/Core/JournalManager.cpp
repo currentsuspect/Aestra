@@ -175,7 +175,9 @@ bool JournalManager::captureAndAppend() {
             }
         }
         frame.seq = m_nextSeq;
-        if (!JournalCodec::appendFrame(path, frame)) {
+        // A session's first frame is a whole song and starts the file again. One left by an earlier session (a quit with
+        // Don't Save keeps it) counts from 1 too, so replay stopped where the two met and gave back the earlier one (AUD-10).
+        if (!(m_haveBase ? JournalCodec::appendFrame(path, frame) : JournalCodec::writeFrameFile(path, frame))) {
             m_failed = true;
             Log::warning("[Journal] could not append to " + path + "; journaling stopped for this document");
             return false;

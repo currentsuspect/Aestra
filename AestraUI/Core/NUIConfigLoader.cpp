@@ -32,7 +32,7 @@ bool NUIConfigLoader::loadConfigFromString(const std::string& content) {
     config_ = Aestra::JSON::object();
 
     // saveConfig() serializes the theme as JSON (Aestra::JSON::toString), but the
-    // hand-authored config assets under AestraUI/Config/ are YAML. Detect which
+    // hand-written config files may be YAML. Detect which
     // format we were handed: a JSON document must be parsed with the JSON parser,
     // a YAML document with the line-based parseYAML(). Feeding JSON to parseYAML()
     // silently restored nothing — loadConfig() returned true but applied no values,

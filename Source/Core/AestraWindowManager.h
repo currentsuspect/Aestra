@@ -64,8 +64,16 @@ public:
 
     /** @brief Initialize the window, renderer, and root component. */
     bool initialize(const WindowConfig& config);
-    /** @brief Shut down the window manager and release owned resources. */
+    /** @brief Shut down the window manager and release owned resources: the views first, the window last. */
     void shutdown();
+    /**
+     * @brief Let go of the content, root and dialogs while the window is still there (#994).
+     *
+     * Rows and panels keep raw pointers to the window (the platform bridge) and use them as they are destroyed, for
+     * instance to cancel a drag's cursor capture. shutdown() calls this first; a caller that holds the content too lets
+     * go of it after this and before shutdown(), so the last view is gone before the window.
+     */
+    void releaseViews();
     /** @brief Pump platform events once. */
     bool processEvents();
     /** @brief Render the current UI frame. */

@@ -6,7 +6,7 @@
 
 # Project Information
 PROJECT_NAME           = "Aestra"
-PROJECT_NUMBER         = "v0.1.0-alpha"
+PROJECT_NUMBER         = "0.9.0"
 PROJECT_BRIEF          = "Next-generation Digital Audio Workstation with ultra-low latency and GPU-accelerated UI"
 PROJECT_LOGO           = 
 

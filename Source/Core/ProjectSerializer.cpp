@@ -18,6 +18,7 @@
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
 #include "RoutingPositionJson.h"
+#include "SampleFingerprint.h"
 #include "TrackHeightsJson.h"
 #include "WorkspaceFocus.h"
 
@@ -925,12 +926,14 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     std::sort(sourceIds.begin(), sourceIds.end(),
               [](const ClipSourceID& a, const ClipSourceID& b) { return a.value < b.value; });
     for (const auto& id : sourceIds) {
-        if (const auto* source = sourceManager.getSource(id)) {
+        if (auto* source = sourceManager.getSource(id)) {
             JSON s = JSON::object();
             s.set("id", JSON(static_cast<double>(id.value)));
             // Ensure JSON-safe paths on Windows (avoid unescaped backslashes).
             s.set("path", JSON(std::filesystem::path(source->getFilePath()).generic_string()));
             s.set("name", JSON(ProjectAssets::storedName(source->getName())));
+            if (const auto fp = SampleFingerprint::forSave(*source); !fp.empty())
+                s.set("fingerprint", SampleFingerprint::toJson(fp)); // what the file was when saved (#264)
             sourcesJson.push(s);
         }
     }
@@ -1891,6 +1894,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             using CachedAsset = const Aestra::Audio::DecodedProjectAsset*;
             struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; CachedAsset cached; };
             std::vector<DecodeJob> jobs;
+            SampleFingerprint::LoadBaselines baselines; // fingerprints taken from the files in this load (#264)
             std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(sj[i], "id", 0.0, 0.0, MAX_EXACT_JSON_ID));
@@ -1915,6 +1919,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         "[ProjectLoad] Additional missing or unreadable audio asset warnings suppressed.");
                 }
                 ClipSource* source = sourceManager.getSource(newId);
+                if (source && SampleFingerprint::isDifferent(SampleFingerprint::restore(sj[i], *source, resolvedPath, baselines)))
+                    result.changedAssets.push_back(storedPath); // replaced since the project was saved (#264)
                 const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
                 if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {
                     jobs.push_back({source, storedPath, filePath, predecoded ? predecoded->findFresh(filePath) : nullptr});
@@ -1955,13 +1961,15 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             Log::warning("[ProjectLoad] " + std::to_string(result.missingAssets.size()) +
                          " audio file(s) not found: clips will appear without waveforms");
         }
-    
+        SampleFingerprint::settle(result.changedAssets, result.missingAssets);
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
         trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
+            for (const auto& [pluginId, unit] : trackManager->getUnitManager().instrumentsNotRestored())
+                result.missingPlugins.push_back({pluginId, unit}); // plays nothing: said, as a missing insert is (#1332)
         }
     
         // 3. Load Patterns
@@ -2860,29 +2868,9 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             }
         }
     
-        // PHASE 7b: Push loaded volume/pan to ContinuousParamBuffer.
-        // setVolume/setPan writes to m_volume/m_pan and sends a command via
-        // m_commandSink, but during load m_commandSink is null. The UIMixerPanel
-        // fader reads from ContinuousParamBuffer (dB), so we must push explicitly.
-        {
-            auto* continuous = trackManager->getContinuousParams().get();
-            auto* slotMap = trackManager->getChannelSlotMapRaw();
-            if (continuous && slotMap) {
-                for (size_t ci = 0; ci < trackManager->getChannelCount(); ++ci) {
-                    auto* channel = trackManager->getChannel(ci);
-                    if (!channel) continue;
-                    const uint32_t slot = slotMap->getSlotIndex(channel->getChannelId());
-                    if (slot >= ContinuousParamBuffer::MAX_SLOTS) continue;
-
-                    const float linearVol = channel->getVolume();
-                    const float faderDb = (linearVol <= 0.0f) ? -90.0f
-                                          : 20.0f * std::log10(linearVol);
-                    continuous->setFaderDb(slot, faderDb);
-                    continuous->setPan(slot, channel->getPan());
-                    continuous->setTrimDb(slot, channel->getTrimDb());
-                }
-            }
-        }
+        // PHASE 7b: The mixer's faders and the engine's trim read the live parameter store, and the
+        // setters above do not write it.
+        trackManager->publishChannelParams();
 
         // PHASE 7c: Restore Track ownership (FD-14). The "tracks" section restores exact stable ids, after the #866
         // repair of pre-#864 doubled records (LegacyTrackRepair.h). Files with no section migrate one Track per lane,

@@ -1063,8 +1063,7 @@ void AestraContent::setupPianoRollPanel() {
     m_pianoRollPanel->setOnPatternEdited([this](PatternID patternId) {
         // Keep-length samplers render new pitches ahead of playback (non-blocking).
         if (m_trackManager) m_trackManager->prewarmSamplerKeepLength(false);
-        // Pattern already saved by PianoRollPanel before firing this callback.
-        // Refresh every surface that can render the same pattern.
+        // Saved already: refresh every surface that can render the same pattern.
         if (m_sequencerPanel) {
             m_sequencerPanel->refreshUnits();
         }
@@ -1076,6 +1075,7 @@ void AestraContent::setupPianoRollPanel() {
             m_trackManagerUI->refreshTracks();
             m_trackManagerUI->invalidateCache();
         }
+        if (m_trackManager) m_trackManager->refreshTimelinePatternInstances(); // the edit may have made its clip longer
         if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         updatePatternLoopLength(patternId);
     });

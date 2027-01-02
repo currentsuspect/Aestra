@@ -100,6 +100,9 @@ std::vector<AudioDeviceInfo> RtAudioDriver::getDevices() {
             info.maxOutputChannels = rtInfo.outputChannels;
             info.supportedSampleRates = rtInfo.sampleRates;
             info.preferredSampleRate = rtInfo.preferredSampleRate;
+            // Pulse reports the sink's running rate and JACK the server's: the rate every other app on it hears (#1618).
+            const RtAudio::Api api = m_rtAudio->getCurrentApi();
+            if (api == RtAudio::LINUX_PULSE || api == RtAudio::UNIX_JACK) info.systemRate = rtInfo.preferredSampleRate;
             info.isDefaultInput = rtInfo.isDefaultInput;
             info.isDefaultOutput = rtInfo.isDefaultOutput;
             devices.push_back(std::move(info));

@@ -93,6 +93,13 @@ private:
     void updateSampleRateList();
     void updateBufferSizeList();
     void updateLatencyEstimate();
+    /// The rate list. On Linux it starts with Match system (0): open at the device's own rate (#1618).
+    void addSampleRateItems(int selected);
+    /// The rate Match system plays at in this visit: the one playing now. The next start opens at the device's own.
+    uint32_t matchSystemRate() const;
+    /// The Sample rate row's hint: a picked rate on a shared device switches every app on it (#1618).
+    std::string rateHint() const;
+    int m_acceptedRateChoice = 0; ///< the rate row's last choice the device took; 0 is Match system
     void loadCurrentSettings();
     
     // Persistence

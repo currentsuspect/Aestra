@@ -1,218 +1,92 @@
-# Aestra Quickstart Tutorial
+# Quickstart
 
-This quickstart guide will walk you through your first session with Aestra.
+Your first session in Aestra: get sound, make a beat, put it in a song and save it. [Download the beta](https://www.aestra.studio/download) if you haven't yet, or [build it yourself](building.md).
 
-## 🎯 Overview
+## 1. Open it
 
-After building Aestra, you'll learn:
+The first time, Muse, the helper inside Aestra, asks two questions and sets up the project for what you want to make. You can skip them.
 
-- How to launch Aestra and navigate the UI
-- Understanding the pattern-based timeline
-- Loading and playing audio samples
-- Basic mixing controls
-- Saving and loading projects
+Three places do most of the work, and the tabs at the top switch between them:
 
-## 🚀 Launching Aestra
+- **Arsenal:** your sounds and the patterns you make with them
+- **Timeline:** the song, where patterns and recordings sit as clips on tracks
+- **Audition:** for listening, next to a reference if you have one
 
-### Windows
-```powershell
-cd build/bin/Release
-./Aestra.exe
-```
+The mixer, the piano roll and the sound browser open and close on top of these.
 
-### Linux
-```bash
-./build/bin/Aestra
-```
+## 2. Check the sound
 
-macOS is still planned rather than part of the current public quickstart flow.
+1. Open **File > Settings...** and go to **Audio**.
+2. Choose your speakers or headphones next to **Output**, and a microphone or interface next to **Input** if you'll record.
+3. Press **Save changes**, then **Test sound**.
 
-On first launch, Aestra will:
+If the sound crackles, choose a bigger **Buffer**. If notes arrive late when you play, choose a smaller one. The time beside it is the delay it adds.
 
-1. Initialize the audio engine (WASAPI on Windows, Linux audio stack where supported)
-2. Load the default theme
-3. Create a new project (with starter tracks)
+## 3. Make a beat
 
-## 🖥️ Understanding the Interface
+1. Press **Arsenal**.
+2. Find a sound in the browser on the left, in **Sounds**. To add a folder of your own, press the small place button under the search box and choose **+ Add a folder...**
+3. Drag a sound onto a row, or onto the empty space below for a new one.
+4. Click steps to switch them on, and press `Space` to hear the pattern loop.
 
-Aestra's interface consists of several key areas:
+Aestra reads WAV, AIFF, FLAC, MP3, OGG and Opus files. `F7` opens the piano roll when you want melodies and chords instead of steps.
 
-### Main Sections
+## 4. Put it in a song
 
-```
-┌─────────────────────────────────────────────────┐
-│  Menu Bar        [File] [Edit] [View] [Help]   │
-├─────────────────────────────────────────────────┤
-│  Transport       [◀◀] [▶] [■] [●] [⏸]          │
-├─────────────────────────────────────────────────┤
-│                                                 │
-│  Timeline / Pattern Editor                      │
-│  (Pattern-based sequencer)                      │
-│                                                 │
-├─────────────────────────────────────────────────┤
-│  Mixer / Channel Rack                           │
-│                                                 │
-└─────────────────────────────────────────────────┘
-```
+1. Press **Place in timeline**.
+2. Press **Timeline**. Your pattern is there as a clip.
+3. Click the clip and press `Ctrl+D` to repeat it.
 
-### Key UI Components
+Clips of the same pattern change together: edit it once and every copy follows. To change one alone, right-click it with the Select tool and choose **Make unique**.
 
-1. **Menu Bar** — File operations, preferences, and help
-2. **Transport Controls** — Play, pause, stop, record
-3. **Timeline** — Pattern and playlist view with adaptive grid
-4. **Mixer** — Volume, pan, mute, solo controls
-5. **Status Bar** — CPU usage, audio latency, sample rate
+## 5. Save
 
-## 🎵 Your First Project
+Press `Ctrl+S`. Projects are `.aes` files, and go in the **Aestra** folder in your Documents unless you choose another place in **Settings > General**.
 
-### Step 1: Configure Audio Settings
+Aestra also keeps a recovery copy while you work, every 30 seconds unless you change that, and offers it back after a crash. It never overwrites your saved file. `Ctrl+H` opens **Versions**, where you can go back to an earlier save or step.
 
-1. Open **File → Preferences** (or press `Ctrl+P`)
-2. Navigate to **Audio Settings**
-3. Select your audio interface
-4. Set buffer size (512 samples recommended for ~10ms latency)
-5. Choose sample rate (48000 Hz recommended)
-6. Click **Apply**
+## Shortcuts
 
-!!! tip "Low Latency Tips"
-    - Use WASAPI Exclusive mode on Windows for lowest latency
-    - Smaller buffer sizes = lower latency but higher CPU usage
-    - Start with 512 samples and adjust based on your system
+| Key | What it does |
+| --- | --- |
+| `Space` | Play and stop |
+| `R` * | Get ready to record |
+| `Ctrl+S` | Save |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| `Ctrl+H` | Versions |
+| `F3` | Mixer |
+| `F4` | Sound browser |
+| `F6` | Arsenal |
+| `F7` | Piano roll |
+| `F12` | Performance numbers |
+| `Caps Lock` | Computer keys play notes, on or off |
 
-### Step 2: Create a Pattern
+On the Timeline:
 
-1. Right-click in the timeline to create a new pattern
-2. Name your pattern (e.g., "Kick Pattern")
-3. The pattern editor will open
+| Key | What it does |
+| --- | --- |
+| `1` `2` `3` `4` | Select, Draw, Split, Mute |
+| `5` `6` `7` `8` | Stretch, Brush, Slip, Erase |
+| `Ctrl+D` | Repeat the selected clip |
+| `Enter` | Open the selected clip |
+| `M` * | Add a marker |
+| `Ctrl`+wheel, `Shift`+wheel, `Alt`+wheel | Zoom, move sideways, track height |
 
-### Step 3: Add Samples
+\* While computer keys play notes, letters are notes. Press `Caps Lock` to use them as shortcuts.
 
-Browse your sample folders in the file browser, audition a sound, and drag it onto the timeline or into the Arsenal.
+## Make it look how you like
 
-### Step 4: Use the Timeline
+**Settings > Look** has five themes, each in dark, light and high contrast.
 
-The timeline in Aestra uses a pattern-based workflow:
+## When something is wrong
 
-- **Pattern Mode** — Create and edit individual patterns
-- **Playlist Mode** — Arrange patterns on the timeline
-- **Adaptive Grid** — Automatically adjusts to zoom level
-- **Waveform Visualization** — See your audio in real-time
+- **No sound:** go back to [step 2](#2-check-the-sound) and press **Test sound**. If that plays but your song doesn't, look for a track or row with **M** lit, or another with **S** lit.
+- **It breaks up when the song gets big:** choose a bigger **Buffer** in **Settings > Audio**.
+- **The window won't open:** Aestra draws with OpenGL 3.3. Update your graphics driver.
+- **Something else:** see [how to report a bug](../developer/bug-reports.md), or ask on [Discord](https://discord.gg/WW4JSNex4u).
 
-#### Timeline Controls
+## Next
 
-| Action | Shortcut | Description |
-|--------|----------|-------------|
-| Play/Pause | `Space` | Start/stop playback |
-| Stop | `Escape` | Stop and return to start |
-| Zoom In | `Ctrl + +` | Increase timeline zoom |
-| Zoom Out | `Ctrl + -` | Decrease timeline zoom |
-| Scroll | `Mouse Wheel` | Navigate timeline |
-
-### Step 5: Basic Mixing
-
-Open the mixer to give each track its own channel strip with volume, pan, mute, and solo.
-
-## 🎨 Customizing Your Workspace
-
-### Theme Selection
-
-Aestra supports multiple themes:
-
-1. Open **View → Theme**
-2. Choose from:
-   - **Dark Mode** (default) — Professional dark theme
-   - **Light Mode** — Clean light theme
-3. Toggle anytime with `Ctrl+T`
-
-### UI Preferences
-
-Adjust the interface to your liking:
-
-- **FPS Limit** — 24-60 FPS adaptive rendering
-- **Grid Snap** — Enable/disable grid snapping
-- **Waveform Colors** — Customize visualization colors
-- **Font Size** — Adjust UI text size
-
-## 💾 Saving Your Project
-
-1. Click **File → Save Project** (or press `Ctrl+S`)
-2. Choose a location for your project
-3. Enter a project name
-4. Click **Save**
-
-Aestra project files use the `.Aestra` extension.
-
-!!! tip "Save Often"
-    Use `Ctrl+S` frequently to save your work. Aestra also autosaves a recovery copy in the background (every 30 seconds by default, once the project has changed) and offers it back after a crash. It never overwrites your project file.
-
-## 📊 Performance Monitoring
-
-Aestra displays real-time performance metrics:
-
-- **CPU Usage** — Shows DSP load percentage
-- **Audio Latency** — Current round-trip latency in milliseconds
-- **Sample Rate** — Current audio sample rate
-- **Buffer Size** — Current audio buffer size
-
-Find these in the status bar at the bottom of the window.
-
-## 🎹 Keyboard Shortcuts
-
-Essential shortcuts to know:
-
-| Action | Shortcut |
-|--------|----------|
-| New Project | `Ctrl+N` |
-| Open Project | `Ctrl+O` |
-| Save Project | `Ctrl+S` |
-| Save As | `Ctrl+Shift+S` |
-| Undo | `Ctrl+Z` |
-| Redo | `Ctrl+Y` |
-| Play/Pause | `Space` |
-| Stop | `Escape` |
-| Toggle Theme | `Ctrl+T` |
-
-## 🐛 Troubleshooting
-
-### Audio Not Working
-
-1. Check audio device selection in preferences
-2. Verify your audio interface is connected
-3. Try increasing buffer size
-4. On Windows, ensure WASAPI drivers are installed
-
-### High CPU Usage
-
-1. Increase buffer size (e.g., 512 → 1024 samples)
-2. Reduce FPS limit in preferences
-3. Close unnecessary background applications
-4. Check for plugin CPU usage (when VST3 support is added)
-
-### Visual Glitches
-
-1. Update graphics drivers
-2. Check OpenGL 3.3+ support
-3. Try disabling MSAA in graphics settings
-4. Report issues on GitHub
-
-## 🚀 What's Next?
-
-Now that you know the basics:
-
-1. **[Explore the Architecture](../architecture/overview.md)** — Understand how Aestra works
-2. **[Read the Developer Guide](../developer/contributing.md)** — Contribute to Aestra
-3. **[Check the Roadmap](../technical/roadmap.md)** — See what's coming next
-4. **[Join the Community](../community/code-of-conduct.md)** — Connect with other users
-
-## 💡 Tips for Success
-
-!!! tip "Best Practices"
-    - Start with a reliable audio interface
-    - Keep projects organized in dedicated folders
-    - Save different versions as you work
-    - Monitor CPU usage to avoid dropouts
-    - Join GitHub Discussions for tips and tricks
-
----
-
-**Need help?** Check the [FAQ](../technical/faq.md) or ask in [GitHub Discussions](https://github.com/currentsuspect/Aestra/discussions).
+- [MIDI files](midi-files.md): bring patterns in from other apps, and take them out
+- [Guides on the website](https://www.aestra.studio/docs)
+- [FAQ](../technical/faq.md)
