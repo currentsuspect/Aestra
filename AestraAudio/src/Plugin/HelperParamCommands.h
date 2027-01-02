@@ -4,6 +4,7 @@
 // V82-H5: the sandbox helper's parameter commands, as reply strings (VST3 here; the CLAP module has its own, same format).
 //   PARAMS          -> OK <n> <id>:<flags>:<steps>:<default>:<name>:<short>:<unit> ...   (text fields hex-encoded)
 //   GETPARAM <id>   -> OK GETPARAM <normalized> <display hex>
+//   BYPASS          -> OK BYPASS <id> <normalized>, or OK BYPASS NONE
 //   EDITS           -> OK EDITS <id>:<normalized> ...   (knobs moved in the plugin's window since the last EDITS)
 // flags: 1 automatable, 2 bypass, 4 read-only.
 
@@ -87,6 +88,13 @@ inline std::string getParamReply(Aestra::Audio::VST3PluginInstance& plugin, uint
     char buf[48];
     std::snprintf(buf, sizeof buf, "OK GETPARAM %.9g ", static_cast<double>(plugin.getParameter(id)));
     return std::string(buf) + hexOf(plugin.getParameterDisplay(id));
+}
+
+inline std::string bypassReply(Aestra::Audio::VST3PluginInstance& plugin) {
+    for (const auto& p : plugin.getParameters())
+        if (p.isBypass && !p.isReadOnly)
+            return "OK BYPASS " + std::to_string(p.id) + " " + std::to_string(plugin.getParameter(p.id));
+    return "OK BYPASS NONE";
 }
 
 #endif // AESTRA_HAS_VST3

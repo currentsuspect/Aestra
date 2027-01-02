@@ -1052,6 +1052,14 @@ int main(int argc, char** argv) {
                 if (clapModule.plugin) answer = clapModule.getParamReply(paramId);
             }
             reply(answer);
+        } else if (command == "BYPASS") { // which parameter is the plugin's own bypass, and where it stands
+            syncController();
+            std::string answer = "OK BYPASS NONE";
+#ifdef AESTRA_HAS_VST3
+            if (vst3Module.plugin) answer = AestraHelper::bypassReply(*vst3Module.plugin);
+#endif
+            if (clapModule.plugin) answer = clapModule.bypassReply();
+            reply(answer);
         } else if (command == "LATENCY") {
             reply(latencyAnswer());
         } else if (command == "ACTIVATE") {

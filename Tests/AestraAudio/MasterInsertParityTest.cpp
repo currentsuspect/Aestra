@@ -8,6 +8,7 @@
 
 #include "Core/ChannelSlotMap.h"
 #include "Models/TrackManager.h"
+#include "Plugin/AestraComp.h"
 #include "Plugin/EffectChain.h"
 #include "Plugin/SamplerPlugin.h"
 
@@ -51,6 +52,18 @@ void runOn(const char* label, Audio::TrackManager& tm, Audio::MixerChannel& chan
     expect(viewOf()->inserts[1].bypassed, "and the view shows it");
     vm.setInsertBypass(id, 1, false);
     expect(!chain.isSlotBypassed(1), "un-bypass reaches the engine chain");
+
+    // An effect with a bypass of its own: the view follows that one, wherever it was clicked.
+    auto comp = std::make_shared<Audio::Plugins::AestraComp>();
+    comp->initialize(48000.0, 512);
+    chain.insertPlugin(3, comp);
+    comp->setOwnBypass(true);
+    vm.syncFromEngine(tm, *slotMap);
+    expect(viewOf()->inserts[3].bypassed, "bypassed in its own window shows in the mixer");
+    vm.setInsertBypass(id, 3, false);
+    vm.syncFromEngine(tm, *slotMap);
+    expect(comp->ownBypass() == false && !viewOf()->inserts[3].bypassed, "and the mixer's click turns it back on there");
+    chain.removePlugin(3);
 
     vm.setInsertMix(id, 0, 0.25f);
     expect(std::abs(chain.getSlotDryWetMix(0) - 0.25f) < 1e-6f, "dry/wet reaches the engine chain");

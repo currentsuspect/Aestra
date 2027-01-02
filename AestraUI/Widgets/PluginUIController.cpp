@@ -350,6 +350,10 @@ void PluginUIController::openInsertEditor(Aestra::Audio::TrackManager* trackMana
     if (!channel) return;
     auto instance = channel->getEffectChain().getPlugin(slot);
     if (!instance || !(instance->hasEditor() || instance->getParameterCount() > 0)) return;
+    // Its window shows its own bypass: a song from before that kept only the mixer's switch must not say "on" there.
+    const auto& frozen = channel->frozenTrack().bypassedSlots;
+    if (std::find(frozen.begin(), frozen.end(), static_cast<uint32_t>(slot)) == frozen.end())
+        channel->getEffectChain().handOffToOwnBypass(static_cast<size_t>(slot));
     // Stable per-instance surface identity: the channel owns the chain, the slot indexes it. Inserting a plugin
     // shifts later slots (their positions follow); deleting the channel prunes the key via the editor.* pass.
     openPluginEditor(instance, nullptr,
@@ -588,7 +592,7 @@ void PluginUIController::refreshRackDisplay(EffectChainRack* rack) {
         if (instance) {
             info.name = instance->getInfo().name;
             info.isEmpty = false;
-            info.bypassed = chain->isSlotBypassed(i);
+            info.bypassed = chain->isSlotOff(i);
             info.nonFiniteOutputFault = chain->isSlotBypassedByNonFiniteOutput(i);
             info.stopped = instance->isCrashed();
         } else {

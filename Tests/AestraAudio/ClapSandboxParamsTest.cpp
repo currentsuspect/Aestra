@@ -4,6 +4,7 @@
 // parameters once VST3 was built in (every real build). Also: a blocking scan after a cancel used
 // to walk no folder at all. And V82-H7 follow-up: the block's audio goes through shared memory, not hex over the pipe.
 #include "CLAPHost.h"
+#include "EffectChain.h"
 #include "HostTransport.h"
 #include "OutOfProcessPluginInstance.h"
 #include "PluginScanner.h"
@@ -72,8 +73,8 @@ void runGain(bool shm) {
     plugin.activate();
 
     const auto params = plugin.getParameters();
-    check(params.size() == 3, "it lists its three parameters (got " + std::to_string(params.size()) + ")");
-    if (params.size() == 3) {
+    check(params.size() == 4, "it lists its four parameters (got " + std::to_string(params.size()) + ")");
+    if (params.size() == 4) {
         check(params[0].id == 7 && params[0].name == "Gain", "by its id and name");
         check(std::fabs(plugin.getParameter(7) - 0.5f) < 1e-4f, "reading its default, 0.5");
 
@@ -140,6 +141,60 @@ void runGain(bool shm) {
     }
     plugin.deactivate();
     plugin.shutdown();
+}
+
+/// Another maker's plugin in its own process: its own bypass is the one switch (owner, 2 Jan 2027).
+void runOwnBypass() {
+    std::cout << "The plugin's own bypass\n";
+    PluginInfo info;
+    info.id = "test.aestra.gain";
+    info.name = "Gain Fixture";
+    info.format = PluginFormat::CLAP;
+    info.type = PluginType::Effect;
+    info.path = FIXTURE_PATH;
+    auto plugin = std::make_shared<OutOfProcessPluginInstance>(info, HELPER_PATH);
+    check(plugin->load() && plugin->initialize(48000.0, 256), "it loads");
+    plugin->activate();
+    check(plugin->ownBypass() == false, "known from the start, and on");
+
+    EffectChain chain;
+    chain.insertPlugin(0, plugin);
+    float in[256], in2[256], out[256], out2[256];
+    for (float& s : in) s = 1.0f;
+    for (float& s : in2) s = 1.0f;
+    const float* ins[2] = {in, in2};
+    float* outs[2] = {out, out2};
+    const auto playUntil = [&](auto done) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!done() && std::chrono::steady_clock::now() < deadline) {
+            plugin->process(ins, outs, 2, 2, 256);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return done();
+    };
+    chain.switchSlot(0, true);
+    check(chain.isSlotOff(0) && !chain.isSlotBypassed(0), "the mixer's switch moves the plugin's own");
+    check(playUntil([&] { return plugin->getParameter(10) > 0.5f; }), "and the plugin itself says bypassed");
+    chain.switchSlot(0, false);
+    check(!chain.isSlotOff(0) && playUntil([&] { return plugin->getParameter(10) < 0.5f; }), "on again, there too");
+
+    plugin->setParameter(7, 0.125f); // the fixture now bypasses itself, as a click in its window would
+    check(playUntil([&] { return plugin->getParameter(10) > 0.5f; }), "it bypasses itself");
+    std::this_thread::sleep_for(std::chrono::milliseconds(260));
+    plugin->askOwnBypass();
+    check(chain.isSlotOff(0), "and the mixer shows it");
+
+    std::vector<uint8_t> state;
+    check(plugin->saveStateWithResult(state), "its state saves");
+    auto reopened = std::make_shared<OutOfProcessPluginInstance>(info, HELPER_PATH);
+    check(reopened->load() && reopened->initialize(48000.0, 256) && reopened->loadState(state), "and loads in a new one");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (reopened->ownBypass() != true && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(reopened->ownBypass() == true, "a song saved with it bypassed opens showing it bypassed");
+    reopened->shutdown();
+    chain.removePlugin(0);
+    plugin->shutdown();
 }
 } // namespace
 
@@ -209,6 +264,7 @@ int main() {
     runGain(true);
     runGain(false);
     runInProcess();
+    runOwnBypass();
 
     // A blocking scan after a cancel still walks the folders.
     // Scanning is the helper's work, and the app looks for it beside itself: here it is somewhere else.

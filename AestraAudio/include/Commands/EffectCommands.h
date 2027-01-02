@@ -169,7 +169,9 @@ public:
 
     void execute() override {
         if (m_executed) return;
-        m_previous = m_channel.getEffectChain().isSlotBypassed(m_slotIndex);
+        auto& chain = m_channel.getEffectChain();
+        m_previous = chain.isSlotOff(m_slotIndex);
+        m_previousFlag = chain.isSlotBypassed(m_slotIndex);
         write(m_bypassed);
         m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::EffectChainChanged);
         m_executed = true;
@@ -178,6 +180,7 @@ public:
     void undo() override {
         if (!m_executed) return;
         write(m_previous);
+        if (m_previousFlag) m_channel.getEffectChain().setSlotBypassed(m_slotIndex, true);
         m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::EffectChainChanged);
         m_executed = false;
     }
@@ -195,7 +198,7 @@ private:
     /// Switching an effect back on also gives one the watchdog had stopped another chance.
     void write(bool bypassed) {
         auto& chain = m_channel.getEffectChain();
-        chain.setSlotBypassed(m_slotIndex, bypassed);
+        chain.switchSlot(m_slotIndex, bypassed);
         if (bypassed) return;
         if (auto plugin = chain.getPlugin(m_slotIndex)) {
             plugin->resetWatchdog();
@@ -208,6 +211,7 @@ private:
     size_t m_slotIndex;
     bool m_bypassed;
     bool m_previous = false;
+    bool m_previousFlag = false; ///< the slot's own flag, apart from the plugin's bypass
     bool m_executed = false;
 };
 

@@ -361,6 +361,7 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     const auto k = EditorKit::emberColors();
     const Layout& l = m_layout;
     const bool bypassed = m_actions.isBypassed && m_actions.isBypassed();
+    m_bypassTag = {};
 
     // Save and ··· are soft pills (Design Spec, Button); Save sinks while its card is open, like the picker.
     auto button = [&](const NUIRect& rc, bool hover, bool open) {
@@ -424,10 +425,8 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
         EditorKit::drawArc(r, c, 5.5f, -EditorKit::kPi * 0.5f + 0.7f, EditorKit::kPi * 1.5f - 0.7f, 1.6f, glyph);
         r.drawLine({c.x, c.y - 8.5f}, {c.x, c.y - 2.5f}, 1.6f, glyph);
         if (bypassed) {
-            const float w = r.measureText("BYPASSED", 10.0f).width + 28.0f;
-            const NUIRect pill{l.power.x - 8.0f - w, l.power.y, w, kBarH};
-            r.fillRect(pill, k.raised);
-            EditorKit::drawCaps(r, "Bypassed", pill.x + 8.0f, pill.y + kBarH * 0.5f, 10.0f, k.inkSoft);
+            const float right = l.power.x - 8.0f, room = right - (l.more.right() + 8.0f);
+            m_bypassTag = EditorKit::drawBypassTag(r, right, l.power.y + kBarH * 0.5f, room, room);
         }
     }
 }
@@ -647,7 +646,8 @@ bool PluginPresetBar::onMouseEvent(const NUIMouseEvent& e) {
     const bool onPower = m_twoRow && m_actions.setBypassed && l.power.contains(e.position);
     if (!frame.contains(e.position) && !onPower) {
         if (m_hoverControl != -1) m_hoverControl = -1;
-        NUIComponent::hideRemoteTooltip(this);
+        if (m_bypassTag.isShort && m_bypassTag.box.contains(e.position)) NUIComponent::showRemoteTooltip("Bypassed", m_bypassTag.box, this);
+        else NUIComponent::hideRemoteTooltip(this);
         return false;
     }
     m_hoverControl = l.prev.contains(e.position)   ? 0

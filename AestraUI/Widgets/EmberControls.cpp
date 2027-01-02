@@ -15,6 +15,24 @@ bool isBypassed(const Aestra::Audio::IPluginInstance& plugin, uint32_t bypassPar
     return plugin.getParameterApproximate(bypassParam) > 0.5f;
 }
 
+BypassTag drawBypassTag(NUIRenderer& renderer, float right, float midY, float room, float most) {
+    constexpr float kFont = 10.0f, kPadX = 6.0f, kHeight = 16.0f;
+    BypassTag tag;
+    const char* word = "Bypassed";
+    float width = std::ceil(renderer.measureText(word, kFont).width) + 2.0f * kPadX;
+    if (width > room) {
+        word = "BYP";
+        width = std::ceil(renderer.measureText(word, kFont).width) + 2.0f * kPadX;
+        if (width > most) return tag;
+        tag.isShort = true;
+    }
+    tag.box = {std::round(right - width), std::round(midY - kHeight * 0.5f), width, kHeight};
+    const auto c = emberColors();
+    renderer.fillRoundedRect(tag.box, 4.0f, c.raised);
+    renderer.drawTextCentered(word, tag.box, kFont, c.inkSoft);
+    return tag;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Knob board
 // ---------------------------------------------------------------------------------------------------------------

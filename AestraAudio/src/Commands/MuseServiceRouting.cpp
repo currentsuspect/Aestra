@@ -263,7 +263,7 @@ std::optional<std::string> handleRoutingVerbs(const RequestContext& ctx, const R
                     slot.set("state", JSON("active"));
                     slot.set("pluginId", JSON(plugin->getInfo().id));
                     slot.set("pluginName", JSON(plugin->getInfo().name));
-                    slot.set("bypassed", JSON(masterChain.isSlotBypassed(slotIndex)));
+                    slot.set("bypassed", JSON(masterChain.isSlotOff(slotIndex)));
                 } else {
                     const std::string missingPluginId = masterChain.getMissingPluginId(slotIndex);
                     if (!missingPluginId.empty()) {
@@ -311,7 +311,7 @@ std::optional<std::string> handleRoutingVerbs(const RequestContext& ctx, const R
                     slot.set("state", JSON("active"));
                     slot.set("pluginId", JSON(plugin->getInfo().id));
                     slot.set("pluginName", JSON(plugin->getInfo().name));
-                    slot.set("bypassed", JSON(chain.isSlotBypassed(slotIndex)));
+                    slot.set("bypassed", JSON(chain.isSlotOff(slotIndex)));
                 } else {
                     const std::string missingPluginId = chain.getMissingPluginId(slotIndex);
                     if (!missingPluginId.empty()) {

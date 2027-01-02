@@ -154,5 +154,13 @@ enum class MeterKind { Level, GainReduction };
 /// gain reduction hangs from the top over 0..-24 dB.
 void drawVerticalMeter(NUIRenderer& renderer, const NUIRect& rect, float db, MeterKind kind, bool bypassed);
 
+/// "Bypassed" in a small box that ends at @p right, its text centred. It never lies over what is beside it: without
+/// @p room for the word it says BYP, and a tooltip says the rest; without @p most for that either it is not drawn.
+struct BypassTag {
+    NUIRect box;          ///< empty when not drawn
+    bool isShort = false; ///< says BYP
+};
+BypassTag drawBypassTag(NUIRenderer& renderer, float right, float midY, float room, float most);
+
 } // namespace EditorKit
 } // namespace AestraUI

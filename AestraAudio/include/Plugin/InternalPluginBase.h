@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -449,6 +450,12 @@ public:
     bool isSwitchedOff() const noexcept AESTRA_RT_NONBLOCKING override {
         const ParamSpec* spec = findBypassSpec();
         return spec ? m_params[spec->id].load(std::memory_order_relaxed) > 0.5f : false;
+    }
+    std::optional<bool> ownBypass() const override {
+        return findBypassSpec() ? std::optional<bool>(isSwitchedOff()) : std::nullopt;
+    }
+    void setOwnBypass(bool bypassed) override {
+        if (const ParamSpec* spec = findBypassSpec()) setParameter(spec->id, bypassed ? 1.0f : 0.0f);
     }
     void playOnWhileOff(bool on) noexcept AESTRA_RT_NONBLOCKING override { m_playOnWhileOff = on; }
 
